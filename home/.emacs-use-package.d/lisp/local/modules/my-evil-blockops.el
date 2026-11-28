@@ -143,6 +143,10 @@ _ARG specifies the number of levels to demote when passed as a prefix argument."
   "Select the current subtree or block according to the active mode."
   (interactive)
   (cond
+   ((and (bound-and-true-p outline-indent-minor-mode)
+         (fboundp 'outline-indent-select))
+    (outline-indent-select))
+
    ;; Support block selection natively via Tree-sitter.
    ((derived-mode-p 'emacs-lisp-mode)
     (let ((symbol-bounds (bounds-of-thing-at-point 'sexp)))
