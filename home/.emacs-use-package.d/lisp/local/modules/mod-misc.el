@@ -3820,19 +3820,17 @@ WINDOW-OR-FRAME is provided by `window-buffer-change-functions'."
 
 ;;; terminal: Speed up
 
-;; The Emacs display engine slows down as buffers grow massive, even with line
-;; truncation enabled.
-;; Why it speeds things up: vterm actively truncates the buffer by deleting
-;; anything that exceeds this value. Keeping the Lisp buffer small ensures the
-;; garbage collector and display engine never have to parse massive blocks of
-;; history.
-;; Recommendation: Keep this relatively low. The default is 1000. Do not push it
-;; to the maximum allowed (100000) unless absolutely necessary, as it will
-;; heavily degrade speed over time.
-;; (setq vterm-max-scrollback 1000)
-;;
+;; Limit vterm scrollback history to maintain high performance. As buffers grow
+;; massive, Emacs's display engine and garbage collector slow down. Keeping the
+;; buffer small prevents this lag. The default is 1000. Avoid increasing this to
+;; 100000 to prevent severe slowdowns. Setting this to 0 disables scrollback
+;; history entirely, which maximizes speed by eliminating the overhead of
+;; managing and rendering historical output lines in the buffer.
+(setq vterm-max-scrollback 0)
+
 ;; Removed: ("C-u" "C-g" "C-h" "C-l")
-(setq vterm-keymap-exceptions '("C-w" "C-c" "C-x" "M-RET" "M-x" "M-o" "C-y" "M-y")
+(setq vterm-keymap-exceptions '("C-w" "C-c" "C-x" "M-RET" "M-x" "M-o" "C-y"
+                                "M-y")
 
       ;; If you prioritize pure speed over terminal aesthetics, you can instruct
       ;; vterm to skip rendering complex text properties. Why it speeds things
@@ -3840,44 +3838,22 @@ WINDOW-OR-FRAME is provided by `window-buffer-change-functions'."
       ;; to Emacs faces and apply text properties across regions of the buffer.
       ;; By disabling these, you bypass the C-to-Lisp face mapping calculations,
       ;; saving CPU cycles during rapid output.
-      vterm-disable-bold nil
-      vterm-disable-underline nil
-      vterm-disable-inverse-video nil
+      ;; vterm-disable-bold nil
+      ;; vterm-disable-underline nil
+      ;; vterm-disable-inverse-video nil
 
       ;; Prevent Cursor Blinking Overhead Why it speeds things up: A blinking
       ;; cursor requires Emacs to trigger a timer and redraw the cursor's glyph
       ;; twice a second. vterm sets this to t by default to ignore requests from
       ;; terminal applications to toggle blinking. Ensure you leave this set to
       ;; t.
-      vterm-ignore-blink-cursor t
+      vterm-ignore-blink-cursor t)
 
-      ;; When a subprocess generates heavy output, rendering it sequentially freezes
-      ;; Emacs. vterm uses a timer to batch output and throttle screen redraws.
-      ;; Why it speeds things up: Instead of forcing Emacs to parse and draw every
-      ;; character as it arrives, this variable queues the output and redraws the
-      ;; buffer on an interval.
-      ;; Recommendation: The default is 0.1 seconds. If you deal with massive bursts
-      ;; of text (like compiling huge projects or cating large logs), increasing this
-      ;; to 0.2 or 0.3 will make Emacs much more responsive during the output. Never
-      ;; set this to nil if performance is your goal, as doing so forces synchronous,
-      ;; unbatched redraws.
-      ;; vterm-timer-delay 0.1
-      )
-
-;; (with-eval-after-load 'le-vterm
-;; (setq ghostel-timer-delay 0.01)
-
-;; Tune redraw latency for heavy throughput. During massive output bursts,
-;; increasing maximum latency slightly allows Eat to batch more data before
-;; triggering an expensive Elisp redraw pass.
-;; (setq eat-minimum-latency 0.01)
-;; (setq eat-maximum-latency 0.05)
-
-(setq
- ;; eat-enable-yank-to-terminal t
- ;; eat-enable-directory-tracking t
- ;; eat-term-scrollback-size nil
- )
+;; (setq
+;;  ;; eat-enable-yank-to-terminal t
+;;  ;; eat-enable-directory-tracking t
+;;  ;; eat-term-scrollback-size nil
+;;  )
 
 ;; Prevent Emacs from aggressively resizing the terminal window when
 ;; minibuffers (like M-x or consult) open and close. This stops TUIs from

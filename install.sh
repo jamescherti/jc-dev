@@ -211,7 +211,8 @@ config_gpg() {
 
   # ln -sf ~/.git
   # removed -u
-  cp "$SCRIPT_DIR/.gpg-agent.conf" ~/.gnupg/gpg-agent.conf
+  cp -uv "$SCRIPT_DIR/.gpg-agent.conf" ~/.gnupg/gpg-agent.conf
+  cp -uv "$SCRIPT_DIR/.gpg.conf" ~/.gnupg/gpg.conf
 
   local pinentry_bin
   if [[ $XDG_CURRENT_DESKTOP = GNOME ]] \
