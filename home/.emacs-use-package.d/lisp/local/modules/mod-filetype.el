@@ -793,26 +793,26 @@ ITEMS is the flattened list of Imenu candidates."
 
 ;;; Jenkinsfile
 
-(use-package groovy-mode
-  :commands groovy-mode)
-
-(use-package jenkinsfile-mode
-  :commands jenkinsfile-mode
-  :mode
-  (("/Jenkinsfile[^/]*\\'" . jenkinsfile-mode)
-   ("/Jenkinsfile\\'" . jenkinsfile-mode)))
+;; (use-package groovy-mode
+;;   :commands groovy-mode)
+;;
+;; (use-package jenkinsfile-mode
+;;   :commands jenkinsfile-mode
+;;   :mode
+;;   (("/Jenkinsfile[^/]*\\'" . jenkinsfile-mode)
+;;    ("/Jenkinsfile\\'" . jenkinsfile-mode)))
 
 ;;; BASIC
 
-(use-package basic-mode
-  :commands basic-qb45-mode
-  :init
-  ;; Djgpp and Rhide
-  (add-to-list 'file-coding-system-alist '("/legacy/.*\\.C\\'" . cp437-dos))
-  (add-to-list 'file-coding-system-alist '("/legacy/.*\\.H\\'" . cp437-dos))
-  (add-to-list 'file-coding-system-alist '("\\.[bB][aA][sS]\\'" . cp437-dos))
-  ;; *.BAS files
-  (add-to-list 'auto-mode-alist '("\\.[bB][aA][sS]\\'" . basic-qb45-mode)))
+;; (use-package basic-mode
+;;   :commands basic-qb45-mode
+;;   :init
+;;   ;; Djgpp and Rhide
+;;   (add-to-list 'file-coding-system-alist '("/legacy/.*\\.C\\'" . cp437-dos))
+;;   (add-to-list 'file-coding-system-alist '("/legacy/.*\\.H\\'" . cp437-dos))
+;;   (add-to-list 'file-coding-system-alist '("\\.[bB][aA][sS]\\'" . cp437-dos))
+;;   ;; *.BAS files
+;;   (add-to-list 'auto-mode-alist '("\\.[bB][aA][sS]\\'" . basic-qb45-mode)))
 
 ;;; auto-mode-alist
 
