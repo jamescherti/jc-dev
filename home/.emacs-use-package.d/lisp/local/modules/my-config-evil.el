@@ -2311,6 +2311,52 @@ When BANG is non-nil, discard modifications without confirmation."
 ;;
 ;; (define-key evil-normal-state-map "O" 'evilcursor-open-above)
 
+;;; Ignore invisible
+
+(defvar my-evil-yank--original-filter nil
+  "Original filter function used during Evil yanking.")
+
+(defun my-evil-yank--filter-visible (beg end &optional delete)
+  "Return visible text between BEG and END.
+If DELETE is non-nil, delete the original text between BEG and END."
+  (let ((start (min beg end))
+        (finish (max beg end))
+        (chunks nil)
+        (chunk-start nil))
+    (save-excursion
+      (goto-char start)
+      (while (< (point) finish)
+        (if (invisible-p (point))
+            (progn
+              (when chunk-start
+                (push
+                 (funcall my-evil-yank--original-filter
+                          chunk-start (point) nil)
+                 chunks)
+                (setq chunk-start nil))
+              (forward-char 1))
+          (unless chunk-start
+            (setq chunk-start (point)))
+          (forward-char 1)))
+      (when chunk-start
+        (push
+         (funcall my-evil-yank--original-filter
+                  chunk-start finish nil)
+         chunks)))
+    (when delete
+      (funcall my-evil-yank--original-filter start finish t))
+    (apply #'concat (nreverse chunks))))
+
+(defun my-evil-yank--ignore-invisible (original-function &rest arguments)
+  "Call ORIGINAL-FUNCTION while excluding invisible text from yanks."
+  (let ((my-evil-yank--original-filter filter-buffer-substring-function)
+        (filter-buffer-substring-function #'my-evil-yank--filter-visible))
+    (apply original-function arguments)))
+
+(with-eval-after-load 'evil
+  (advice-add 'evil-yank :around
+              #'my-evil-yank--ignore-invisible))
+
 ;;; DISABLED: Spell checker: Jinx or Flyspell
 
 ;; (defvar my-spell-checker 'ispell)
