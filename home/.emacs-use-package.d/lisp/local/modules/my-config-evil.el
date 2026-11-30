@@ -1542,11 +1542,6 @@ search direction (default: \='forward)."
 
 (add-hook 'vterm-mode-hook #'my-evil-collection-vterm-toggle-send-escape)
 
-(with-eval-after-load 'evil
-  (evil-set-initial-state 'vterm-mode 'insert)
-  (evil-define-key 'insert vterm-mode-map
-    (kbd "<escape>") #'vterm--self-insert))
-
 ;; (setq vterm-set-bold-hightbright t)
 ;; (setq vterm-disable-bold t)
 ;; (setq vterm-copy-exclude-prompt t)
