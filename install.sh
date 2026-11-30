@@ -204,30 +204,6 @@ config-files() {
   fi
 }
 
-config_gpg() {
-  chmod 700 "$HOME/.gnupg/"
-  mkdir -p "$HOME/.ssh"
-  chmod 700 "$HOME/.ssh/"
-
-  # ln -sf ~/.git
-  # removed -u
-  cp -uv "$SCRIPT_DIR/.gpg-agent.conf" ~/.gnupg/gpg-agent.conf
-  cp -uv "$SCRIPT_DIR/.gpg.conf" ~/.gnupg/gpg.conf
-
-  local pinentry_bin
-  if [[ $XDG_CURRENT_DESKTOP = GNOME ]] \
-    && pinentry_bin=$(type -P pinentry-gnome3) &>/dev/null; then
-    echo "pinentry-program ${pinentry_bin}" >>~/.gnupg/gpg-agent.conf
-  elif [[ $OSTYPE =~ linux ]] && pinentry_bin=$(type -P pinentry-tty); then
-    echo "pinentry-program $pinentry_bin" >>~/.gnupg/gpg-agent.conf
-  elif [[ $OSTYPE =~ linux ]] && pinentry_bin=$(type -P pinentry-curses); then
-    # Linux specific. I added this condition because pinentry-curses does not
-    # work on macOS.
-    echo "pinentry-program $pinentry_bin" >>~/.gnupg/gpg-agent.conf
-  fi
-
-}
-
 config_uutils() {
   if [[ $OS_ID = gentoo ]] || [[ $OS_ID = arch ]]; then
     local dest_dir="$HOME/.local-$OS_ID/bin"
@@ -356,7 +332,6 @@ main() {
   config_uutils
   copy_dotfiles
   config-jc-dotfiles
-  config_gpg
   config-bash-stdops
 
   config-lightvim
