@@ -383,11 +383,6 @@ When non-nil, `tab-width' is updated automatically when a major mode loads.")
 ;;       scroll-down-aggressively 0.0)
 
 (setq
- ;; Prevents isearch from stubbornly freezing at the end of a buffer match before
- ;; wrapping. It keeps navigation continuous and allows you to use standard
- ;; scrolling actions while remaining inside a search block.
- isearch-wrap-pause 'no
- isearch-allow-scroll 'unlimited
 
  ;; Setting this to nil prevents Emacs from snapping the viewport to fit the
  ;; entire line when point moves to a partially visible line.
@@ -404,7 +399,8 @@ When non-nil, `tab-width' is updated automatically when a major mode loads.")
  ;;
  ;; Note: Recently disabled to investigate potential secondary issues.
  ;; TODO minimal emacs?
- make-cursor-line-fully-visible nil)
+ ;; make-cursor-line-fully-visible nil
+ )
 
 ;; Keep at least 1 line of context above and below the cursor
 ;; This forces Emacs to start scrolling before the cursor reaches the absolute
@@ -458,27 +454,34 @@ during unsafe operations like interning symbols on file open."
       (require 'my-config-evil))))
 
 (setq
- ;; Automatically resizes all windows proportionally when splitting or deleting a
- ;; window. This prevents new windows from taking all the space from the current
- ;; window, maintaining a balanced layout across your frame.
- window-combination-resize t
+ ;; Automatically resizes all windows proportionally when splitting or deleting
+ ;; a window. This prevents new windows from taking all the space from the
+ ;; current window, maintaining a balanced layout across your frame.
+ ;; window-combination-resize t
 
  ;; Disable displaying a bookmark icon on the fringe. Removing this icon reduces
  ;; visual clutter in the margins, especially if you use bookmarks frequently and
  ;; prefer a minimalist interface.
+ ;; TODO minimal-emacs?
  bookmark-fringe-mark nil
 
- ;; t is bad for accessibility HTML email in dark themes. Disabling custom colors
- ;; in HTML rendering ensures the text uses your active theme's colors,
+ ;; t is bad for accessibility HTML email in dark themes. Disabling custom
+ ;; colors in HTML rendering ensures the text uses your active theme's colors,
  ;; preventing unreadable situations like dark text on a dark background.
- shr-use-colors nil
+ ;; shr-use-colors nil
 
  ;; Use `variable-pitch-mode' instead. Disabling custom fonts ensures HTML
  ;; documents do not override your preferred Emacs typography, maintaining a
  ;; consistent reading experience.
- shr-use-fonts nil
+ ;; shr-use-fonts nil
 
  ;; (setq lazy-count-prefix-format "(%s/%s) ")
+
+ ;; Prevents isearch from stubbornly freezing at the end of a buffer match before
+ ;; wrapping. It keeps navigation continuous and allows you to use standard
+ ;; scrolling actions while remaining inside a search block.
+ isearch-wrap-pause 'no
+ isearch-allow-scroll 'unlimited
 
  ;; When stepping through search results, pressing the up or down arrow normally
  ;; interrupts the search. This setting allows directional keys to automatically
@@ -745,9 +748,9 @@ ORIG-FUN is the original upgrade function, and ARGS are its arguments."
 ;; nil (or 'never when using customize-option / defcustom semantics):
 (setq pulse-flag 'never)
 
-(with-eval-after-load 'xref
-  (remove-hook 'xref-after-jump-hook #'xref-pulse-momentarily)
-  (remove-hook 'xref-after-return-hook #'xref-pulse-momentarily))
+;; (with-eval-after-load 'xref
+;;   (remove-hook 'xref-after-jump-hook #'xref-pulse-momentarily)
+;;   (remove-hook 'xref-after-return-hook #'xref-pulse-momentarily))
 
 ;;; testing: consult
 
@@ -914,13 +917,15 @@ ORIG-FUN is the original upgrade function, and ARGS are its arguments."
  ;; documented next.
  ;; split-window-preferred-function nil
 
- electric-quote-comment nil
- electric-quote-string nil
+ ;; electric-quote-comment nil ; Prevent automatic curly quotes in comments
+ ;; electric-quote-string nil ; Prevent automatic curly quotes in strings
+
  diff-add-log-use-relative-names t
  archive-hidden-columns '(Mode Ids Date&Time Ratio)
  archive-alternate-hidden-columns '()
- font-lock-maximum-decoration t
- next-error-message-highlight 'keep)
+ ;; font-lock-maximum-decoration t
+ ;; next-error-message-highlight 'keep
+ )
 
 ;; TODO minimal-emacs.d README
 ;; Execute the enclosed code only if Emacs is running in a graphical user
@@ -962,19 +967,26 @@ ORIG-FUN is the original upgrade function, and ARGS are its arguments."
 ;; buffer.
 ;; (setq eldoc-documentation-strategy #'eldoc-documentation-compose)
 
-;; TODO patch dumb-jump
+;; Auto-scroll to bottom only when you type, not when output arrives
+
+;;; Push the current position to the Xref marker stack right before dumb-jump
+
+;;; Send a patch to dumb jump.
 ;; Push the current position to the Xref marker stack right before dumb-jump
 ;; calculates a definition search. This guarantees that your original location
 ;; is saved to the history (allowing you to return via M-,), even if external
 ;; completion frameworks or incomplete backend metadata interrupt the native
 ;; Xref history mechanism.
-(with-eval-after-load 'dumb-jump
-  (cl-defmethod xref-backend-definitions :before ((_backend (eql dumb-jump))
-                                                  _identifier)
-    (when (fboundp 'xref-push-marker-stack)
-      (xref-push-marker-stack))))
 
-;; Auto-scroll to bottom only when you type, not when output arrives
+;; (defvar dumb-jump-xref-push-marker-stack t
+;;   "Non-nil to push marker stack before dumb-jump definitions lookup.")
+;;
+;; (with-eval-after-load 'dumb-jump
+;;   (cl-defmethod xref-backend-definitions :before ((_backend (eql dumb-jump))
+;;                                                   _identifier)
+;;     (when (and dumb-jump-xref-push-marker-stack
+;;                (fboundp 'xref-push-marker-stack))
+;;       (xref-push-marker-stack))))
 
 (setq
  ;; Leaves the cursor at the end of the newly duplicated text block.
@@ -1031,16 +1043,24 @@ ORIG-FUN is the original upgrade function, and ARGS are its arguments."
  ;; existing windows to match the size of a new split window.
  even-window-sizes 'height-only
 
+ ;; Use completion in the minibuffer instead of definitions buffer for faster
+ ;; navigation without managing extra windows
+ ;; xref-show-definitions-function #'xref-show-definitions-completing-read
+
+ ;; Show references in a separate buffer, this is more convenient especially in
+ ;; big codebases to keep search results persistent and organized
+ ;; xref-show-xrefs-function #'xref-show-definitions-buffer
+
  ;; Deletes all contiguous whitespace characters at once, preventing repeated
  ;; backspace presses.
  ;;
  ;; 'hungry' deletes all consecutive whitespace characters at once
  ;; Alternatives is: 'all (remove all consecutive whitespace characters, even newlines).
- backward-delete-char-untabify-method 'hungry
+ ;; backward-delete-char-untabify-method 'hungry
 
- ;; Prevent prompting for identifier when running xref-find-* commands, including
- ;; xref-find-references, which enables faster navigation to all usages of the
- ;; symbol at point without manual input
+ ;; Prevent prompting for identifier when running xref-find-* commands,
+ ;; including xref-find-references, which enables faster navigation to all
+ ;; usages of the symbol at point without manual input
  ;;
  ;; Default: (not xref-find-definitions xref-find-definitions-other-window
  ;; xref-find-definitions-other-frame)
@@ -1051,16 +1071,17 @@ ORIG-FUN is the original upgrade function, and ARGS are its arguments."
  ;; confirm, adding an unnecessary keystroke to a highly repetitive action.
  ;;
  ;; Why it has no tradeoff: It makes code navigation immediate. If you ever need
- ;; to search for a symbol that is not under your cursor, you can simply call the
- ;; command with a prefix argument (C-u M-?), and Emacs will prompt you normally.
+ ;; to search for a symbol that is not under your cursor, you can simply call
+ ;; the command with a prefix argument (C-u M-?), and Emacs will prompt you
+ ;; normally.
  ;; TODO: minimal-emacs.d
  xref-prompt-for-identifier
  '(not xref-find-definitions
        xref-find-definitions-other-window
        xref-find-definitions-other-frame
-       ;; This adds the following
-       ;; This setting skips the redundant prompt asking you to confirm the
-       ;; identifier under the cursor, making code navigation immediate.
+       ;; This adds the following This setting skips the redundant prompt asking
+       ;; you to confirm the identifier under the cursor, making code navigation
+       ;; immediate.
        xref-find-references))
 
 ;; Kills the entire line plus the newline character
@@ -1816,8 +1837,8 @@ ORIG-FUN is the original upgrade function, and ARGS are its arguments."
     ;; Conflict with XFCE C-m-h
     (global-unset-key (kbd "C-M-h"))
     (global-unset-key (kbd "C-M-l"))
-    (global-set-key [next] #'ignore)
-    (global-set-key [prior] #'ignore)
+    ;; (global-set-key [next] #'ignore) ; Page Up
+    ;; (global-set-key [prior] #'ignore) ; page Down
     (global-set-key (kbd "M-SPC") #'ignore)  ; Disable cycle spacing
     (global-set-key (kbd "C-SPC") #'ignore)  ; Disable C-SPC mark
     (global-set-key (kbd "<C-prior>") 'my-tab-previous)
@@ -1852,6 +1873,7 @@ ORIG-FUN is the original upgrade function, and ARGS are its arguments."
 
    ;; Other things
    tab-bar-close-tab-select 'right
+   ;; tab-bar-close-tab-select 'recent
    history-length 200
 
    ;; testing
@@ -1906,8 +1928,10 @@ ORIG-FUN is the original upgrade function, and ARGS are its arguments."
 
  ;; TODO light or minimal emacs?
  select-active-regions nil
- x-selection-timeout 100
- )
+
+ ;; Reduce wait time for X server selections to 100 milliseconds to prevent UI
+ ;; freezes during selection requests because X waits
+ x-selection-timeout 100)
 
 ;; Plain Text Pasting (Fixing "Org-Mode Bleed")
 ;;
@@ -1932,6 +1956,43 @@ ORIG-FUN is the original upgrade function, and ARGS are its arguments."
 ;; colors or weights across buffers (for example, when using enriched-mode or
 ;; composing HTML emails), you should omit this setting.
 (push 'face yank-excluded-properties)
+
+;;; Clipboard: Invisible text
+
+;; Remove invisible characters from strings before sending them to the OS. Emacs
+;; keeps the full string with text properties inside its own kill ring, while
+;; external applications receive only the visible characters.
+(defun my/strip-invisible-text (text)
+  "Return TEXT with invisible characters removed.
+TEXT is the string to filter."
+  (with-temp-buffer
+    (insert text)
+    ;; Iterate backward from point-max to point-min so deleting a character does
+    ;; not shift the buffer positions of remaining characters to inspect.
+    (let ((pos-index (point-max)))
+      (while (> pos-index (point-min))
+        (setq pos-index (1- pos-index))
+        (when (invisible-p pos-index)
+          (delete-region pos-index (1+ pos-index)))))
+    (buffer-string)))
+
+;; Wrapper used when a clipboard package (such as xclip or clipetty in tmux) has
+;; already set `interprogram-cut-function' to a custom handler.
+(defun my/filter-clipboard-invisible (orig-fn text &rest args)
+  "Pass only visible characters of TEXT to ORIG-FN.
+ORIG-FN is the clipboard function being advised.
+ARGS are extra arguments forwarded to ORIG-FN."
+  (apply orig-fn (my/strip-invisible-text text) args))
+
+;; Advise the existing `interprogram-cut-function' if one is active (common in
+;; terminal/tmux setups), or fall back to wrapping `gui-select-text' for GUI
+;; sessions where `interprogram-cut-function' may not yet be populated.
+(if interprogram-cut-function
+    (advice-add interprogram-cut-function :around
+                #'my/filter-clipboard-invisible)
+  (setq interprogram-cut-function
+        (lambda (text &optional push)
+          (gui-select-text (my/strip-invisible-text text) push))))
 
 ;; ;; Per mode
 ;; ;; Copy-paste without org-mode or markdown-mode formatting bleeding into other
@@ -2068,7 +2129,7 @@ ORIG-FUN is the original upgrade function, and ARGS are its arguments."
  ;; When set to nil (the optimization): Emacs skips the file-readable-p checks
  ;; completely. It takes the list from RAM and writes it straight to disk in one
  ;; operation, completely bypassing the file existence overhead.
- save-place-forget-unreadable-files nil
+ ;; save-place-forget-unreadable-files nil
 
  ;; Keep the alist bounded to prevent parsing slowdowns
  save-place-limit 500)

@@ -158,8 +158,7 @@ _ARG specifies the number of levels to demote when passed as a prefix argument."
         (user-error
          "No valid sexp found at point"))))
 
-   ((and (my-combobulate-active-p)
-         (fboundp 'treesit-node-at)
+   ((and (fboundp 'treesit-node-at)
          (fboundp 'evil-visual-select))
     (let* ((pt (save-excursion
                  ;; Go to the beginning of the line and find the first
@@ -211,7 +210,8 @@ _ARG specifies how many sibling headings to advance forward."
       (beginning-of-line))
 
     (my-evil-blockops--with-combobulate
-      (call-interactively #'combobulate-navigate-next)))
+      (ignore-errors
+        (call-interactively #'combobulate-navigate-next))))
 
    ((derived-mode-p 'prog-mode)
     ;; Check local normal state map and motion state map in addition to
@@ -253,7 +253,8 @@ _ARG specifies how many sibling headings to retreat backward."
       (beginning-of-line))
 
     (my-evil-blockops--with-combobulate
-      (call-interactively #'combobulate-navigate-previous)))
+      (ignore-errors
+        (call-interactively #'combobulate-navigate-previous))))
 
    ((derived-mode-p 'prog-mode)
     ;; Fix invalid key sequence `"[[\\"' to `"[["' and fall back to
