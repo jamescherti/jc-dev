@@ -2313,25 +2313,20 @@ When BANG is non-nil, discard modifications without confirmation."
 
 ;;; Ignore invisible
 
-(defvar my-evil-yank--original-filter nil
-  "Original filter function used during Evil yanking.")
-
-(defun my-evil-yank--filter-visible
+(defun my-yank--filter-visible-substring
     (original-filter beg end &optional delete)
-  "Return visible text between BEG and END.
-Use ORIGINAL-FILTER to extract visible portions.
-If DELETE is non-nil, delete the original text between BEG and END."
-  (let* ((beg (if (markerp beg) (marker-position beg) beg))
-         (end (if (markerp end) (marker-position end) end))
-         (start (min beg end))
-         (finish (max beg end))
-         (position start)
+  "Return visible text between BEG and END using ORIGINAL-FILTER.
+ORIGINAL-FILTER performs the extraction.
+If DELETE is non-nil, delete the entire original region."
+  (let* ((start (if (markerp beg) (marker-position beg) beg))
+         (finish (if (markerp end) (marker-position end) end))
+         (position (min start finish))
+         (finish (max start finish))
          (chunks nil)
-         ;; Prevent the original filter from re-entering this wrapper.
          (filter-buffer-substring-function original-filter))
     (save-excursion
+      ;; Skip directly between changes to the invisible property.
       (while (< position finish)
-        ;; Skip directly to the next invisible property change.
         (let ((next-position
                (next-single-char-property-change
                 position 'invisible nil finish)))
@@ -2340,31 +2335,35 @@ If DELETE is non-nil, delete the original text between BEG and END."
              (funcall original-filter position next-position nil)
              chunks))
           (setq position next-position)))
+
+      ;; Delete the complete region, including invisible characters.
       (when delete
         (delete-region start finish)))
+
     (mapconcat #'identity (nreverse chunks) "")))
 
-(defun my-evil-yank--ignore-invisible
-    (original-function &rest arguments)
-  "Call ORIGINAL-FUNCTION with invisible text excluded.
+(defun my-yank--ignore-invisible (original-function &rest arguments)
+  "Call ORIGINAL-FUNCTION while excluding invisible text.
 ARGUMENTS are passed directly to ORIGINAL-FUNCTION."
   (let ((filter-buffer-substring-function
          (apply-partially
-          #'my-evil-yank--filter-visible
+          #'my-yank--filter-visible-substring
           filter-buffer-substring-function)))
     (apply original-function arguments)))
 
-;; Evil uses `filter-buffer-substring' for characterwise and linewise
-;; yanks. Limit the filtering override to the yank operation.
-(with-eval-after-load 'evil
-  (unless (advice-member-p
-           #'my-evil-yank--ignore-invisible
-           'evil-yank)
-    (advice-add 'evil-yank :around
-                #'my-evil-yank--ignore-invisible)))
+(defun my-yank--add-invisible-filter-advice (function)
+  "Add invisible-text filtering advice to FUNCTION."
+  (unless (advice-member-p #'my-yank--ignore-invisible function)
+    (advice-add function :around #'my-yank--ignore-invisible)))
 
+;; Support vanilla Emacs copying and killing.
+(with-eval-after-load 'simple
+  (my-yank--add-invisible-filter-advice 'copy-region-as-kill)
+  (my-yank--add-invisible-filter-advice 'kill-region))
+
+;; Support Evil characterwise and linewise yanks.
 (with-eval-after-load 'evil
-  (advice-add 'evil-yank :around #'my-evil-yank--ignore-invisible))
+  (my-yank--add-invisible-filter-advice 'evil-yank))
 ;;; DISABLED: Spell checker: Jinx or Flyspell
 
 ;; (defvar my-spell-checker 'ispell)
