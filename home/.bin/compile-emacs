@@ -1117,7 +1117,7 @@ run_build() {
 
   NUM_PROC_MAX=$((NUM_PROC * 4))
 
-  make -j "$NUM_PROC_MAX" -l "$NUM_PROC" \
+  make V=1 -j "$NUM_PROC_MAX" -l "$NUM_PROC" \
     "BYTE_COMPILE_EXTRA_FLAGS=$BYTE_COMPILE_EXTRA_FLAGS"
 
   if [[ "$do_install" -ne 0 ]]; then
