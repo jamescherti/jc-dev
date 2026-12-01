@@ -427,12 +427,12 @@ CONFIGURE_ARGS=(
 
   # --disable-checking: Guarantees that expensive runtime assertions (such as
   # memory boundary checks) are stripped out entirely.
-  --disable-checking
+  # --disable-checking
 
   # --disable-check-lisp-object-type: Ensures the internal Lisp_Object data type
   # is compiled as a simple native type rather than a strict C union or struct,
   # avoiding overhead during deep Lisp execution stacks.
-  --disable-check-lisp-object-type
+  # --disable-check-lisp-object-type
 
   # --disable-profiling: Ensures the compiler does not inject gprof instruction
   # profiling (-pg) into the binary.
