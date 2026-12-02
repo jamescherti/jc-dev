@@ -3706,17 +3706,6 @@ WINDOW-OR-FRAME is provided by `window-buffer-change-functions'."
 ;;; Term kill
 
 ;; Automatically close the buffer when the terminal session ends
-;; TODO lightemacs
-;; (defun my-term-close-on-exit (process _event)
-;;   "Close the buffer when PROCESS finishes with EVENT."
-;;   (when (memq (process-status process) '(exit signal))
-;;     (kill-buffer (process-buffer process))))
-;; (defun my-term-exec-hook ()
-;;   "Attach the sentinel to the terminal process."
-;;   (let ((proc (get-buffer-process (current-buffer))))
-;;     (when proc
-;;       (set-process-sentinel proc #'my-term-close-on-exit))))
-;; (add-hook 'term-exec-hook #'my-term-exec-hook)
 
 ;;; Term preferences
 
@@ -3869,6 +3858,10 @@ WINDOW-OR-FRAME is provided by `window-buffer-change-functions'."
 ;;; terminal: eat
 
 ;; (setq eat-shell "/usr/bin/env bash")
+
+;;; vterm
+
+(setq vterm-shell "/usr/bin/env bash")
 
 ;;; terminal: Speed up
 

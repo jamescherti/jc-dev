@@ -816,9 +816,6 @@ ITEMS is the flattened list of Imenu candidates."
 
 ;;; auto-mode-alist
 
-;; TODO lightemacs?
-(add-to-list 'auto-mode-alist '("/Makefile\\.in\\'" . makefile-gmake-mode))
-
 (nconc auto-mode-alist
        '(;; conf-mode
          ;; ("\\.profile\\'" . conf-mode)  ; firejail profiles
@@ -829,11 +826,10 @@ ITEMS is the flattened list of Imenu candidates."
          ("/COMMIT_EDITMSG\\'" . diff-mode)
          ("\\.[Oo][Rr][Gg]\\.[aA][sS][cC]\\'" . org-mode)
 
-         ;; Gentoo (/etc/portage files)
-         ("package\\.\\(?:license\\|mask\\|use\\|accept_keywords\\)/.+\\'" . conf-unix-mode)
-         ("package\\.\\(?:env\\|unmask\\)\\'" . conf-unix-mode)
-
          ;; /etc/hosts and ansible /hosts
+         ;; Gentoo (/etc/portage files)
+         ("/package\\.\\(?:license\\|mask\\|use\\|accept_keywords\\)/.+\\'" . conf-unix-mode)
+         ("/package\\.\\(?:env\\|unmask\\)\\'" . conf-unix-mode)
 
          ;; Git
 
