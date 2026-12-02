@@ -71,9 +71,6 @@ Calling it a second time takes you to history index 1 (the collect buffer)."
 ;;   ;; org-mode
 ;;   (setq org-src-window-setup 'current-window) ;; Edit source in current window
 ;;
-;;   ;; Display indirect tree buffers in the current window
-;;   (setq org-indirect-buffer-display 'current-window)
-;;
 ;;   ;; Show agenda in the current window, keeping all other windows.
 ;;   (setq org-agenda-window-setup 'current-window)
 ;;

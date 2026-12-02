@@ -344,27 +344,6 @@ LANG is the tree-sitter language symbol to check for availability."
       (gowork "https://github.com/omertuc/tree-sitter-go-work")
       (gomod "https://github.com/camdencheek/tree-sitter-go-mod"))))
 
-;;; Bug fix: `treesit--install-language-grammar-out-dir-history'
-
-;; TODO BUG emacs?
-(with-eval-after-load 'savehist
-  ;; Prevent savehist from persisting this variable because it accumulates
-  ;; every directory path selected during treesit grammar installation,
-  ;; including temporary or incorrect paths that are not valid locations for
-  ;; tree-sitter .so files.
-  (add-to-list 'savehist-ignored-variables
-               'treesit--install-language-grammar-out-dir-history))
-
-;; TODO minimal emacs
-;; Prevent savehist from polluting the history file with temporary or invalid
-;; directory paths entered during tree-sitter grammar installations.
-;; (setq savehist-ignored-variables
-;;       '(treesit--install-language-grammar-out-dir-history))
-
-(with-eval-after-load 'treesit
-  (setq treesit--install-language-grammar-out-dir-history
-        (list (expand-file-name "tree-sitter" lightemacs-var-directory))))
-
 ;;; Functions
 
 (defun mod-filetype-install (package lang-keys &optional install-fn force)
@@ -847,6 +826,12 @@ ITEMS is the flattened list of Imenu candidates."
 (push '("/\\.gitattributes\\.local\\'" . gitattributes-mode) auto-mode-alist)
 
 ;;; Markdown
+
+;; TODO lightemacs?
+;; (with-eval-after-load 'org-src
+;;   (if (boundp 'org-src-lang-modes)
+;;       (add-to-list 'org-src-lang-modes '("md" . markdown))
+;;     (error "Undefined: org-src-lang-modes")))
 
 (defun my-setup-markdown-mode ()
   "Setup markdown modes."

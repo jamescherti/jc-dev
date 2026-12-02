@@ -30,26 +30,36 @@
 (require 'my-defun)
 (require 'org)
 
+;; Allow resizing images and prevent them from defaulting to actual width. For
+;; Lightemacs, I recommend t, or simply leaving the variable at its Org default.
+;; The difference: - t: Uses the image's actual dimensions, subject to
+;; org-image-max-width. - nil: Uses width specifications from #+ATTR_ORG or
+;; other #+ATTR_* directives when available, falling back to the original image
+;; width. My recommendation is t because it preserves Org's default behavior and
+;; avoids overriding the user's image dimensions. Use nil when you specifically
+;; want image width directives to control inline image previews inside Emacs.
+;; org-image-actual-width nil
+
+;; ;; No need to ask. Just exercise caution.
+;; org-confirm-babel-evaluate nil
+;;
+;; ;; Do not ask for confirmation before executing Emacs Lisp links.
+;; org-link-elisp-confirm-function 'y-or-n-p
+
 ;;; TODO lightemacs
 
 (setq org-archive-reversed-order t)
+
+;; Download and display remote images. TODO lightemacs?
+org-display-remote-inline-images 'download
 
 ;; Log completion time; provides audit trail but adds automatic notes that may
 ;; clutter logs.
 (setq org-log-done 'time)
 
-;; Enable modules on an opt-in basis to reduce initial Org load latency.
-(setq org-modules nil)
-
 ;; Enable Speed Keys at the beginning of a heading (press '?' to list
 ;; available keys).
 ;; (setq org-use-speed-commands t)
-
-;; Ctrl-A/E moves to beginning/end of heading instead of line; improves
-;; navigation.
-(setq org-special-ctrl-a/e t)
-
-(setq org-todo-keywords '((sequence "TODO" "MAYBE" "CANCELED" "DONE")))
 
 ;; Fall back file for org-capture.el.
 ;; (setq org-default-notes-file (expand-file-name "notes.org" org-directory))
@@ -68,29 +78,17 @@
 ;; files compact by removing empty lines between folded headings.
 (setq org-cycle-separator-lines 2)
 
-;; Prevent marking a parent to do as done if its child tasks are incomplete;
-;; ensures task consistency but may slow task completion when some subtasks
-;; are still pending.
-(setq org-enforce-todo-dependencies t)
-
-;; Turn on org-indent-mode on startup.
-(setq org-startup-indented t)
+;; TODO lightemacs
+(setq org-entities-user
+      '(("flat"  "\\flat" nil "" "" "266D" "♭")
+        ("sharp" "\\sharp" nil "" "" "266F" "♯")))
 
 (with-eval-after-load 'org-indent
   (setq org-indent-indentation-per-level 1))
 
-;; Hide leading stars
-(setq org-hide-leading-stars t)
-
 ;; Prevent inserting blank lines before new headings and list items.
 (setq org-blank-before-new-entry '((heading)
                                    (plain-list-item)))
-
-;; Require braces for sub/superscripts (e.g., _{sub} or ^{super}).
-(setq org-use-sub-superscripts '{})
-
-;; Render Org entities (e.g., \tilde) as UTF-8 characters.
-(setq org-pretty-entities t)
 
 ;; Pretty entity display includes formatting sub/superscripts
 (setq org-pretty-entities-include-sub-superscripts t)
@@ -109,11 +107,6 @@
   ;; The `with-no-warnings' macro maintains compatibility with older Org
   ;; versions where the variable was named `org-edit-src-content-indentation'.
   (setq org-edit-src-content-indentation 0))
-
-;; Make TAB behave according to the language mode inside source blocks.
-(setq org-src-tab-acts-natively t)
-
-;;; use-package org
 
 ;; (use-package org
 ;;   :commands (org-mode
@@ -134,10 +127,6 @@
 
 ;;; Testing
 
-;; Hide markers like * / _ = ~; cleaner view but markers are not visible for
-;; editing emphasis.
-(setq org-hide-emphasis-markers t)
-
 ;;; Defaults
 
 ;; TODO lightemacs
@@ -146,78 +135,10 @@
 ;; (Formulas can still be manually evaluated with C-c =.)
 (setq org-table-formula-evaluate-inline nil)
 
-;; TODO lightemacs?
-;; Insert new headings after the current subtree instead of at point.
-(setq org-insert-heading-respect-content t)
-
-;; TODO lightemacs
-;; Use the full outline path when refiling; makes it easier to select the
-;; correct target but requires remembering or seeing the full path.
-(setq org-refile-use-outline-path t)
-
-;; Use native major-mode indentation
-;; TODO lightemacs?
-(setq org-src-preserve-indentation t)
-
 ;; RET follows links; intuitive navigation but may conflict with normal line
 ;; breaks.
 ;; TODO lightemacs?
 (setq org-return-follows-link t)
-
-(setq org-tags-column 0)
-
-;; Define refile targets up to maxlevel in the current file and agenda files;
-;; allows flexible refiling but may slow completion in very large files and
-;; requires remembering hierarchy.
-(setq org-refile-targets
-      '((nil :maxlevel . 3)
-        (org-agenda-files :maxlevel . 3)))
-
-;; Indent text according to heading level; makes outline visually clearer but
-;; can misalign code blocks or tables.
-;; (setq org-startup-indented t)
-
-;; Color DONE headlines; quickly identifies completed tasks
-(setq org-fontify-done-headline t)
-
-;; Color to do headlines; improves task visibility
-(setq org-fontify-todo-headline t)
-
-;; Fontify the whole heading line; improves readability but may affect
-;; alignment of inline content.
-;; - Benefit: The whole heading line looks consistent and visually distinct.
-;; - Drawback: Inline elements may be harder to read or lose their usual
-;;             highlighting, especially if the heading face color is very dark
-;;             or clashes with your theme.
-(setq org-fontify-whole-heading-line t)
-
-
-;; Fontify quote and verse blocks; highlights these blocks but may interfere
-;; with other syntax highlighting.
-(setq org-fontify-quote-and-verse-blocks t)
-
-;; Set ellipsis for folded sections; improves folding visibility but may not
-;; suit all fonts.
-(setq org-ellipsis lightemacs-ellipsis)
-
-;; Allow alphabetical lists; flexible list styles but may confuse automatic
-;; numbering.
-(setq org-list-allow-alphabetical t)
-
-;; More comprehensive imenu
-(setq org-imenu-depth 6)
-
-;; Disable stepwise path completion; direct path completion but may be harder
-;; to navigate long hierarchies.
-(setq org-outline-path-complete-in-steps nil)
-
-;; When nil, it will go to the end of the line before making a new line.
-(setq org-M-RET-may-split-line nil)
-
-;; No need to ask. Just exercise caution.
-(setq org-confirm-babel-evaluate t  ; Security
-      ;; Do not ask for confirmation before executing Emacs Lisp links.
-      org-link-elisp-confirm-function 'y-or-n-p)
 
 (setq org-link-shell-confirm-function 'y-or-n-p)
 
@@ -226,48 +147,42 @@
 ;;
 ;; Setting this to t will fold  stuff
 ;; (setq org-hide-block-startup nil) ; default nil
-(setq org-startup-folded t)
+;; (setq org-startup-folded t)
 
-;; Allow resizing images and prevent them from defaulting to actual width.
-(setq org-image-actual-width nil)
-
-(setq org-priority-faces '((?A . error)
-                           (?B . warning)
-                           (?C . shadow)))
-
-;; (setq org-todo-keywords '((sequence "TODO" "DONE")))
-;; (setq org-todo-keywords
-;;       '((sequence
-;;          "TODO(t)"
-;;          "PROJ(p)"  ; A project
-;;          "LOOP(r)"  ; A recurring task
-;;          "STRT(s)"  ; A task that is in progress
-;;          "WAIT(w)"  ; Something external is holding up this task
-;;          "HOLD(h)"  ; This task is paused/on hold because of me
-;;          "IDEA(i)"  ; An unconfirmed and unapproved task or notion
-;;          "|"
-;;          "DONE(d)"  ; Task successfully completed
-;;          "KILL(k)") ; Task was cancelled, aborted, or is no longer applicable
-;;         (sequence
-;;          "TBOX(T)"  ; A task that needs doing
-;;          "WBOX(S)"  ; Task is in progress
-;;          "QBOX(W)"  ; Task is being held up or paused
-;;          "|"
-;;          "XBOX(D)") ; Task was completed
-;;         (sequence
-;;          "|"
-;;          "OKAY(o)"
-;;          "YES(y)"
-;;          "NO(n)"))
-;;       org-todo-keyword-faces
-;;       '(("WBOX" . +org-todo-active)
-;;         ("STRT" . +org-todo-active)
-;;         ("QBOX" . +org-todo-onhold)
-;;         ("WAIT" . +org-todo-onhold)
-;;         ("HOLD" . +org-todo-onhold)
-;;         ("PROJ" . +org-todo-project)
-;;         ("NO"   . +org-todo-cancel)
-;;         ("KILL" . +org-todo-cancel)))
+;; (setq org-todo-keywords '((sequence "TODO" "MAYBE" "CANCELED" "DONE")))
+;; TODO lightemacs?
+(setq org-todo-keywords
+      '((sequence
+         "TODO(t)"  ; A task that needs doing & is ready to do
+         "PROJ(p)"  ; A project, which usually contains other tasks
+         "LOOP(r)"  ; A recurring task
+         "STRT(s)"  ; A task that is in progress
+         "WAIT(w)"  ; Something external is holding up this task
+         "HOLD(h)"  ; This task is paused/on hold because of me
+         "IDEA(i)"  ; An unconfirmed and unapproved task or notion
+         "|"
+         "DONE(d)"  ; Task successfully completed
+         "KILL(k)") ; Task was cancelled, aborted, or is no longer applicable
+        (sequence
+         "[ ](T)"   ; A task that needs doing
+         "[-](S)"   ; Task is in progress
+         "[?](W)"   ; Task is being held up or paused
+         "|"
+         "[X](D)")  ; Task was completed
+        (sequence
+         "|"
+         "OKAY(o)"
+         "YES(y)"
+         "NO(n)"))
+      org-todo-keyword-faces
+      '(("[-]"  . +org-todo-active)
+        ("STRT" . +org-todo-active)
+        ("[?]"  . +org-todo-onhold)
+        ("WAIT" . +org-todo-onhold)
+        ("HOLD" . +org-todo-onhold)
+        ("PROJ" . +org-todo-project)
+        ("NO"   . +org-todo-cancel)
+        ("KILL" . +org-todo-cancel)))
 
 ;;; org
 
@@ -619,15 +534,6 @@ at the same level."
 
 (setq org-agenda-start-on-weekday 1)  ; Monday
 
-;; To prevent agenda commands to honor startup options when visiting an agenda
-;; file for the first time, use this:
-;; https://orgmode.org/worg/agenda-optimization.html
-(setq org-agenda-inhibit-startup t)
-
-(setq org-agenda-skip-unavailable-files t
-      org-agenda-start-day "-3d"
-      org-agenda-span 10)
-
 (defun my-org-agenda-switch-to-todos ()
   "Open the Org Agenda directly showing all TODO items."
   (interactive)
@@ -801,7 +707,6 @@ via `unwind-protect' even if the movement signals an error."
 
 ;; ;; Allow inline image previews of http(s)? urls or data uris.
 ;; ;; `+org-http-image-data-fn' will respect `org-display-remote-inline-images'.
-;; (setq org-display-remote-inline-images 'download) ; TRAMP urls
 ;; (org-link-set-parameters "http"  :image-data-fun #'+org-http-image-data-fn)
 ;; (org-link-set-parameters "https" :image-data-fun #'+org-http-image-data-fn)
 ;; (org-link-set-parameters "img"   :image-data-fun #'+org-inline-image-data-fn)
@@ -856,12 +761,10 @@ via `unwind-protect' even if the movement signals an error."
 ;; TODO: add back?
 ;; (setq org-adapt-indentation nil)
 
-
+;; TODO lightemacs
 ;; Prevent marking a to do with checkboxes as DONE if any checkboxes are
-;; incomplete; preserves logical consistency but may frustrate users if
-;; subtasks are partially complete.
-;; TODO add back?
-;; (setq org-enforce-todo-checkbox-dependencies t)
+;; incomplete.
+(setq org-enforce-todo-checkbox-dependencies t)
 
 ;; Prevents clutter in agenda by skipping already done scheduled tasks.
 ;; TODO add back

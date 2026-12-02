@@ -280,19 +280,6 @@ When non-nil, `tab-width' is updated automatically when a major mode loads.")
 
 ;;; Fringe
 
-;; TODO minimal-emacs?
-
-(defun my-setup-fringe (&optional frame)
-  "Set the fringe width based on the current FRAME."
-  (with-selected-frame (or frame (selected-frame))
-    (fringe-mode (frame-char-width))))
-
-(if (daemonp)
-    (add-hook 'after-make-frame-functions #'my-setup-fringe)
-  (my-setup-fringe))
-
-;;; Scroll
-
 (setq
  ;; TODO lightemacs. It fixes bugs in tree sitter, maybe
  ;; redisplay-skip-fontification-on-input nil
@@ -1227,9 +1214,8 @@ ORIG-FUN is the original upgrade function, and ARGS are its arguments."
 ;; Truncate the compilation buffer to avoid excessive memory use by limiting
 ;; its size.
 ;; TODO minimal emacs.d
-
-(with-eval-after-load 'savehist
-  (add-to-list 'savehist-additional-variables 'compile-history))
+;; (with-eval-after-load 'savehist
+;;   (add-to-list 'savehist-additional-variables 'compile-history))
 
 (unless noninteractive
   ;; Explicitly tell Emacs to split the window at the bottom for compilation
@@ -1303,8 +1289,6 @@ ORIG-FUN is the original upgrade function, and ARGS are its arguments."
 ;; tramp-allow-unsafe-temporary-files t
 ;; visual-order-cursor-movement t
 ;; view-read-only t
-
-;; TODO: minimal emacs?
 
 
 ;; (setq completion-auto-help t)
@@ -2838,9 +2822,6 @@ generally one of the lines that are folded."
   ;; Replace (modulep! +lsp) with standard feature check
   ;; (when (featurep 'lsp-mode)
   ;;   (add-hook 'sh-mode-hook #'lsp append))
-
-  ;; TODO minimal emacs?
-  (setq sh-indent-after-continuation 'always)
 
   ;; (add-hook 'sh-mode-hook (lambda () (setq mode-name "Sh")))
 
@@ -4780,7 +4761,7 @@ function or if an invalid choice is made."
  flyspell-large-region 500
 
  ;; TODO minimal emacs?
- flyspell-delay 1
+ ;; flyspell-delay 1
 
  ;;; Sync dictionary
 
