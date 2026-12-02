@@ -42,6 +42,6 @@ fi
 # git gc --prune=now
 
 echo "[INFO] Git: Update index"
-if [[ "$(git update-index --show-index-version)" != 4 ]]; then
+if [[ "$(git update-index --show-index-version)" != 3 ]]; then
   git update-index --index-version=3
 fi
