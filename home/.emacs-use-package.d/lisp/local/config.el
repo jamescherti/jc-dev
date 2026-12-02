@@ -515,7 +515,6 @@
 ;;   functionality or inconsistent behavior in Emacs sessions.
 (setq site-run-file nil)
 
-;; TODO remove from devemacs and my emacs and add this to lightemacs
 ;; Prevent Emacs from writing custom settings to any file
 (with-eval-after-load 'cus-edit
   (advice-add 'custom-save-all :override #'ignore))
@@ -745,7 +744,6 @@
 ;;       ;; Always use `file-truename'
 ;;       (file-name-directory (file-truename library-path)))))
 ;;
-;; ;; TODO lightemacs?
 ;; (defvar my-elc-cache-directory
 ;;   ;; This has to be `file-truename'
 ;;   (file-truename (expand-file-name "elc-cache/" user-emacs-directory))

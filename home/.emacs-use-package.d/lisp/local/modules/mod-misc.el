@@ -34,20 +34,6 @@
 
 ;;; Speed
 
-;; The dired-filter--update function is firing while you interact with the
-;; minibuffer, causing revert-buffer to run repeatedly. You can advise this
-;; function to abort if the minibuffer is active.
-
-(defun my-inhibit-dired-filter-in-minibuffer-a (orig-fun &rest args)
-  "Advise ORIG-FUN to inhibit execution while the minibuffer is active.
-ARGS are the arguments passed to the original function."
-  (unless (active-minibuffer-window)
-    (apply orig-fun args)))
-
-(with-eval-after-load 'dired-filter
-  ;; TODO lightemacs?
-  (advice-add 'dired-filter--update :around #'my-inhibit-dired-filter-in-minibuffer-a))
-
 ;;; Patches
 
 ;; (with-eval-after-load 'php-ts-mode
@@ -281,7 +267,6 @@ When non-nil, `tab-width' is updated automatically when a major mode loads.")
 ;;; Fringe
 
 (setq
- ;; TODO lightemacs. It fixes bugs in tree sitter, maybe
  ;; redisplay-skip-fontification-on-input nil
 
  ;; Here is exactly how (setq scroll-conservatively 9) works:
@@ -643,7 +628,6 @@ ORIG-FUN is the original upgrade function, and ARGS are its arguments."
 
 ;;; compile-angel on save local hooks
 
-;; TODO lightemacs target hooks
 ;; (with-eval-after-load 'le-compile-angel
 ;;   (add-hook 'lightemacs-after-init-hook 'compile-angel-on-save-mode))
 
@@ -730,6 +714,25 @@ ORIG-FUN is the original upgrade function, and ARGS are its arguments."
 ;; (with-eval-after-load 'xref
 ;;   (remove-hook 'xref-after-jump-hook #'xref-pulse-momentarily)
 ;;   (remove-hook 'xref-after-return-hook #'xref-pulse-momentarily))
+
+;;; Speed
+
+;; The dired-filter--update function fires while the user interacts with the
+;; minibuffer, causing revert-buffer to run repeatedly. You can advise this
+;; function to abort if the minibuffer is active.
+
+(defun lightemacs-inhibit-dired-filter-in-minibuffer-a
+    (orig-fun &rest args)
+  "Prevent ORIG-FUN from updating Dired during minibuffer activity.
+ARGS are the arguments passed to ORIG-FUN."
+  (if (and (derived-mode-p 'dired-mode)
+           (active-minibuffer-window))
+      nil
+    (apply orig-fun args)))
+
+(with-eval-after-load 'dired-filter
+  (advice-add 'dired-filter--update :around
+              #'lightemacs-inhibit-dired-filter-in-minibuffer-a))
 
 ;;; testing: consult
 
@@ -1900,7 +1903,6 @@ ORIG-FUN is the original upgrade function, and ARGS are its arguments."
  ;; x-select-enable-clipboard-manager to nil.
  x-select-enable-clipboard-manager nil
 
- ;; TODO light or minimal emacs?
  select-active-regions nil
 
  ;; Reduce wait time for X server selections to 100 milliseconds to prevent UI
@@ -3916,11 +3918,8 @@ WINDOW-OR-FRAME is provided by `window-buffer-change-functions'."
  ;; prompts, avoiding margin misalignment on multi-line prompts, visual clutter,
  ;; and the performance overhead of managing buffer overlays and correction
  ;; timers.
- ;; TODO lightemacs?
  eat-enable-shell-prompt-annotation nil
 
- ;; TODO lightemacs?
- ;; TODO article?
  eat-enable-shell-command-history nil
 
  ;; If you do not view images in the terminal, disable Sixel rendering.
@@ -4991,19 +4990,17 @@ Defers actual initialization to prevent blocking file loads."
 
 ;;; Aspell quiet
 
-;; TODO lightemacs
-
-(define-advice ispell-init-process (:around (orig-fn &rest args) quiet)
-  "Run `ispell-init-process' with the variable `inhibit-message' bound to t.
-
-This prevents messages such as
-\='Starting new Ispell process aspell with en_US dictionary...done\='
-from appearing in the echo area.
-
-ORIG-FN is the original `ispell-init-process' function.
-ARGS are the arguments passed to ORIG-FN."
-  (let ((inhibit-message t))
-    (apply orig-fn args)))
+;; (define-advice ispell-init-process (:around (orig-fn &rest args) quiet)
+;;   "Run `ispell-init-process' with the variable `inhibit-message' bound to t.
+;;
+;; This prevents messages such as
+;; \='Starting new Ispell process aspell with en_US dictionary...done\='
+;; from appearing in the echo area.
+;;
+;; ORIG-FN is the original `ispell-init-process' function.
+;; ARGS are the arguments passed to ORIG-FN."
+;;   (let ((inhibit-message t))
+;;     (apply orig-fn args)))
 
 ;;; benchmark init
 

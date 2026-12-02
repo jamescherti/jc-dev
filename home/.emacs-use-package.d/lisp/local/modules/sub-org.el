@@ -21,7 +21,7 @@
 ;; along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 ;;; Commentary:
-
+;; Org settings.
 
 ;;; Code:
 
@@ -45,8 +45,6 @@
 ;;
 ;; ;; Do not ask for confirmation before executing Emacs Lisp links.
 ;; org-link-elisp-confirm-function 'y-or-n-p
-
-;;; TODO lightemacs
 
 (setq org-archive-reversed-order t)
 

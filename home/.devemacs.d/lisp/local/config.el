@@ -75,7 +75,7 @@
 (setq lightemacs-theme-name 'tomorrow-night-deepblue)
 (setq lightemacs-theme-package 'tomorrow-night-deepblue-theme)
 
-(setq vterm-shell "/usr/bin/env bash")
+
 
 (setq treesit-language-source-alist nil)
 (add-to-list
