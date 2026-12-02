@@ -59,6 +59,7 @@
  ("groovy-emacs-modes" . "fb296e62a0856d9b293dc29f5471a6d7c7d447ea")
  ("jenkinsfile-mode". "568865ee419e0592de0dd0717d6769a66d9df111")
  ("jinja2-mode". "4e2be5498130c22ee51487001ff16a5bb1500392")
+ ("evil-snipe" . "d8148056bbd0e49adc0aa3d220342f77fcbe3569") ; RSS
 
  ;; Unmaintained
  ("avy" . "73d7be17850136097d1dd16626a0b3eb051bd0dd")
@@ -72,7 +73,6 @@
  ("easy-escape" . "938497a21e65ba6b3ff8ec90e93a6d0ab18dc9b4")
  ("edit-indirect" . "82a28d8a85277cfe453af464603ea330eae41c05")
  ("elisp-refs" . "ad13c1253bde37f28230a9fd626043f5cd503e8c")
- ("evil-snipe" . "0b5c99aa68c86e1478aa8d27e012a3231b903020") ; RSS
  ("f.el" . "931b6d0667fe03e7bf1c6c282d6d8d7006143c52")
  ("flymake-quickdef" . "ede37eeff72833202977dfb12b132960f6588cf0")
  ("gcmh" . "0089f9c3a6d4e9a310d0791cf6fa8f35642ecfd9")
