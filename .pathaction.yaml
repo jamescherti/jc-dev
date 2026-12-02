@@ -34,7 +34,10 @@ actions:
       - "*/straight-profile.el"
     tags: install
     shell: true
-    command: "cp {{ file | quote }} ~/.emacs-data/etc/straight-profile.el"
+    list_commands:
+      - "cp {{ file | quote }} ~/.emacs-data/etc/straight-profile.el"
+      - "update-emacs-batchfetch"
+      - "cd ~/.emacs-packages && so batchfetch"
 
   # This is not enough
   - path_match: "{{ cwd }}/home/*"

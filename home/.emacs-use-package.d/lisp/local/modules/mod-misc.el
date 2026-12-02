@@ -3899,7 +3899,7 @@ WINDOW-OR-FRAME is provided by `window-buffer-change-functions'."
 ;; 100000 to prevent severe slowdowns. Setting this to 0 disables scrollback
 ;; history entirely, which maximizes speed by eliminating the overhead of
 ;; managing and rendering historical output lines in the buffer.
-(setq vterm-max-scrollback 0)
+;; (setq vterm-max-scrollback 0)
 
 ;; Removed: ("C-u" "C-g" "C-h" "C-l")
 (setq vterm-keymap-exceptions '("C-w" "C-c" "C-x" "M-RET" "M-x" "M-o" "C-y"
@@ -3941,8 +3941,6 @@ WINDOW-OR-FRAME is provided by `window-buffer-change-functions'."
 ;; will completely ignore scroll-step anyway. It is dead code.
 ;; (setq-local hscroll-step 0)
 
-;;; TODO
-;; (setq vterm-max-scrollback 500)
 (setq
  ;; eat-term-scrollback-size (* 64 1024)
  ghostel-max-scrollback (* 1024 1024))
