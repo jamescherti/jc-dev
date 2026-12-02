@@ -96,8 +96,7 @@
 ;;; Press SPC
 
 (with-eval-after-load 'evil
-  (when (bound-and-true-p evil-normal-state-map)
-    (define-key evil-normal-state-map (kbd "SPC") 'my-reveal-kirigami-fold)))
+  (define-key evil-normal-state-map (kbd "SPC") 'my-reveal-kirigami-fold))
 
 (with-eval-after-load 'eldoc
   (eldoc-add-command-completions "my-reveal-kirigami-fold"))
