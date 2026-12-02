@@ -423,12 +423,6 @@ during unsafe operations like interning symbols on file open."
  ;; current window, maintaining a balanced layout across your frame.
  ;; window-combination-resize t
 
- ;; Disable displaying a bookmark icon on the fringe. Removing this icon reduces
- ;; visual clutter in the margins, especially if you use bookmarks frequently and
- ;; prefer a minimalist interface.
- ;; TODO minimal-emacs?
- bookmark-fringe-mark nil
-
  ;; t is bad for accessibility HTML email in dark themes. Disabling custom
  ;; colors in HTML rendering ensures the text uses your active theme's colors,
  ;; preventing unreadable situations like dark text on a dark background.
@@ -883,11 +877,6 @@ ARGS are the arguments passed to ORIG-FUN."
  ;; Test it first
  ;; help-enable-variable-value-editing t
 
- ;; Automatically enable ANSI color support in compilation buffers
- ;; by parsing and applying ANSI escape sequences during output filtering.
- ;; TODO compare with the minimal-emacs hook
- ;; ansi-color-for-compilation-mode t
-
  ;; This variable specifies a function for splitting a window, in order
  ;; to make a new window for displaying a buffer. It is used by the
  ;; display-buffer-pop-up-window action function to actually split the
@@ -908,7 +897,6 @@ ARGS are the arguments passed to ORIG-FUN."
  ;; next-error-message-highlight 'keep
  )
 
-;; TODO minimal-emacs.d README
 ;; Execute the enclosed code only if Emacs is running in a graphical user
 ;; interface.
 ;; (when (display-graphic-p)
@@ -937,9 +925,6 @@ ARGS are the arguments passed to ORIG-FUN."
 ;;   (set-terminal-coding-system 'utf-8)
 ;;   (set-keyboard-coding-system 'utf-8)
 ;;   (setq locale-coding-system 'utf-8))
-
-;; Treat clipboard input as UTF-8 string first, compound text next
-;; TODO: add it to minimal-emacs.d
 
 ;; (setq read-minibuffer-restore-windows t) ; Emacs 28
 
@@ -1856,14 +1841,8 @@ ARGS are the arguments passed to ORIG-FUN."
    ;; testing
    transient-detect-key-conflicts t
 
-   ;; TODO minimal-emacs
-   ;; tramp-copy-size-limit (* 2 1024 1024) ; 1mb
-   ;; tramp-use-scp-direct-remote-copying t
-   ;; tramp-completion-reread-directory-timeout 60
-
    remote-file-name-inhibit-auto-save t
 
-   ;; TODO: minimal emacs?
    debugger-bury-or-kill 'kill
 
    ;; (setq tramp-default-remote-shell "/bin/bash")
@@ -2100,7 +2079,6 @@ ARGS are extra arguments forwarded to ORIG-FN."
 
 (setq
  ;; Optimize I/O by skipping filesystem readability checks
- ;; TODO: minimal-emacs?
  ;;
  ;; When set to nil (the optimization): Emacs skips the file-readable-p checks
  ;; completely. It takes the list from RAM and writes it straight to disk in one

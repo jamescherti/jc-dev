@@ -492,7 +492,8 @@ Opens a split window showing the added and removed features."
   ;; TODO fix
   :if (not (eq lightemacs-package-manager 'elpaca))
   :config
-  (setq terminal-colors-default-theme "gnome-terminal-tango-dark")
+  (setq terminal-colors-default-theme "dracula")
+  ;; (setq terminal-colors-default-theme "gnome-terminal-tango-dark")
   ;; (setq terminal-colors-default-theme "konsole-white-on-black")
   (with-eval-after-load 'vterm
     (terminal-colors-vterm-mode 1))

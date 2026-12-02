@@ -759,7 +759,6 @@ via `unwind-protect' even if the movement signals an error."
 ;; TODO: add back?
 ;; (setq org-adapt-indentation nil)
 
-;; TODO lightemacs
 ;; Prevent marking a to do with checkboxes as DONE if any checkboxes are
 ;; incomplete.
 (setq org-enforce-todo-checkbox-dependencies t)

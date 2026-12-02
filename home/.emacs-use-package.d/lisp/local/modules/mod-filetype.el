@@ -631,8 +631,15 @@ invoking the original function ORIG-FUN with ARGS."
 
 ;;; Bash
 
-(add-hook 'bash-ts-mode-hook #'executable-make-buffer-file-executable-if-script-p)
-(add-hook 'sh-mode-hook #'executable-make-buffer-file-executable-if-script-p)
+(defun my-executable-make-buffer-file-executable-if-script-p ()
+  "Make file executable if it is a script and has no execute permissions."
+  (when buffer-file-name
+    (executable-make-buffer-file-executable-if-script-p)))
+
+(add-hook 'bash-ts-mode-hook
+          #'my-executable-make-buffer-file-executable-if-script-p)
+(add-hook 'sh-mode-hook
+          #'my-executable-make-buffer-file-executable-if-script-p)
 
 (setq sh-basic-offset 2)
 
