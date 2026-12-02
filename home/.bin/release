@@ -329,9 +329,9 @@ class Release:
         """
         # Ensure sre excludes the pre-commit config if the tool supports it,
         # or we manually revert it via git checkout.
+        # No -E flag: use literal string replacement, not regex.
         cmd: list[str] = [
             "sre",
-            "-E",
             previous_string,
             replacement_string,
             str(self.git_root),
