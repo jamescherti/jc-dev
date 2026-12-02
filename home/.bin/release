@@ -277,7 +277,6 @@ class Release:
 
         if not self.tags:
             self._add_version_candidate("0.9.9")
-            self._add_version_candidate("0.0.9")
 
     def tag_version_to_number_version(self, tag_version: str) -> str:
         """

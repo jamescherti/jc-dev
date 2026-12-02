@@ -3,7 +3,7 @@
 ;; Copyright (C) 2026 James Cherti | https://www.jamescherti.com/contact/
 
 ;; Author: James Cherti <https://www.jamescherti.com/contact/>
-;; Version: 0.0.9
+;; Version: 0.9.9
 ;; URL: https://github.com/jamescherti/jc-dev
 ;; Keywords: convenience
 ;; Package-Requires: ((emacs "24.1"))
