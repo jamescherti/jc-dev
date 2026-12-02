@@ -198,14 +198,6 @@ When non-nil, `tab-width' is updated automatically when a major mode loads.")
 (when (>= emacs-major-version 31)
   (add-hook 'clone-indirect-buffer-hook #'initialize-indirect-buffer-treesit-parsers))
 
-;;; Packages TODO lightemacs?
-
-;; (use-package cond-let
-;;   :defer t)
-
-;; (use-package transient
-;;   :defer t)
-
 ;;; Modeline
 
 ;; (setq mode-line-percent-position nil)
@@ -898,9 +890,8 @@ ORIG-FUN is the original upgrade function, and ARGS are its arguments."
  ;; Otherwise, it just adds verbosity to the echo line.
  what-cursor-show-names t
 
- ;; TODO lightemacs?
  ;; Test it first
- help-enable-variable-value-editing t
+ ;; help-enable-variable-value-editing t
 
  ;; Automatically enable ANSI color support in compilation buffers
  ;; by parsing and applying ANSI escape sequences during output filtering.
@@ -1584,7 +1575,6 @@ ORIG-FUN is the original upgrade function, and ARGS are its arguments."
 
                     ;; "/eln-cache/"
 
-                    ;; TODO add lightemacs dir
                     ;; ".cask"
                     ;; "/G?TAGS$"
                     ;; "\\.?cache"
@@ -2987,7 +2977,6 @@ ARGS - the arguments passed to the original function"
 ;;       hs-indicator-type 'fringe)
 
 ;; (with-eval-after-load 'hideshow
-;;   ;; TODO lightemacs?
 ;;   ;; Fringe
 ;;   (define-fringe-bitmap 'hs-marker [0 24 24 126 126 24 24 0])
 ;;   (defcustom hs-fringe-face 'hs-fringe-face
@@ -3105,6 +3094,9 @@ ARGS - the arguments passed to the original function"
 ;;                 " --full-path --color=never")))
 
 (with-eval-after-load 'consult
+  (add-to-list 'consult-preview-excluded-files "\\.min\\.js\\'")
+  (add-to-list 'consult-preview-excluded-files "\\.min\\.css\\'")
+
   (setq consult-buffer-filter
         (append '("^\*helpful"
                   "^\*sdcv"
@@ -3123,19 +3115,6 @@ ARGS - the arguments passed to the original function"
                   ;; "^\\*forge\\(?:-[a-z]+\\)"
                   "\\`magit\\(?:-[a-z]+\\)?:")
                 consult-buffer-filter)))
-
-
-;; TODO lightemacs?
-;; Disable the column limit for consult search commands to prevent
-;; the truncation of long file paths and text in the embark-collect buffer.
-
-;; consult-preview-excluded-files: This variable already excludes remote (Tramp)
-;; and .gpg files by default. You can expand this list of regular expressions to
-;; exclude .min.js, .lock, or .sqlite files, preventing Emacs from choking if
-;; you accidentally preview a heavy, unreadable file.
-(setq consult-preview-excluded-files '("\\`/[^/|:]+:"
-                                       "\\.asc\\'"
-                                       "\\.gpg\\'"))
 
 ;;This truncates long lines in grep output. Keeping this relatively low prevents
 ;;Emacs from hanging when a search hits minified JavaScript or large JSON files.
@@ -3728,16 +3707,16 @@ WINDOW-OR-FRAME is provided by `window-buffer-change-functions'."
 
 ;; Automatically close the buffer when the terminal session ends
 ;; TODO lightemacs
-(defun my-term-close-on-exit (process _event)
-  "Close the buffer when PROCESS finishes with EVENT."
-  (when (memq (process-status process) '(exit signal))
-    (kill-buffer (process-buffer process))))
-(defun my-term-exec-hook ()
-  "Attach the sentinel to the terminal process."
-  (let ((proc (get-buffer-process (current-buffer))))
-    (when proc
-      (set-process-sentinel proc #'my-term-close-on-exit))))
-(add-hook 'term-exec-hook #'my-term-exec-hook)
+;; (defun my-term-close-on-exit (process _event)
+;;   "Close the buffer when PROCESS finishes with EVENT."
+;;   (when (memq (process-status process) '(exit signal))
+;;     (kill-buffer (process-buffer process))))
+;; (defun my-term-exec-hook ()
+;;   "Attach the sentinel to the terminal process."
+;;   (let ((proc (get-buffer-process (current-buffer))))
+;;     (when proc
+;;       (set-process-sentinel proc #'my-term-close-on-exit))))
+;; (add-hook 'term-exec-hook #'my-term-exec-hook)
 
 ;;; Term preferences
 
@@ -3982,7 +3961,6 @@ WINDOW-OR-FRAME is provided by `window-buffer-change-functions'."
   ;; (buffer-disable-undo)
 
   ;; Hide the mode-line
-  ;; TODO lightemacs?
   (setq mode-line-format nil)
 
   ;; You are already setting truncate-lines to t. If you also set

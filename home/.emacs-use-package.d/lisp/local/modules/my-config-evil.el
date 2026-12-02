@@ -429,7 +429,6 @@ _ARG is the ignored optional prefix argument from `evil-visual-highlight'."
 
 (evil-define-key '(normal visual) 'global (kbd "<leader>j") 'my-uncomment-and-join-region)
 
-;; TODO lightemacs?
 (defun my-bash-stdops-sre ()
   "Call sre."
   (interactive)
@@ -1231,13 +1230,12 @@ Candidates absent from the accessible source buffer follow."
 
 ;;; cape: evil
 
+;; TODO lightemacs?
 (defun my-minibuffer-setup-dabbrev-evil ()
   "Bind `C-p' and `C-n' to dabbrev completion in minibuffer using evil."
   (evil-define-key 'insert 'local
     (kbd "C-p") 'cape-dabbrev
     (kbd "C-n") 'cape-dabbrev))
-
-;; TODO lightemacs?
 (add-hook 'minibuffer-setup-hook #'my-minibuffer-setup-dabbrev-evil)
 
 (with-eval-after-load 'cape
