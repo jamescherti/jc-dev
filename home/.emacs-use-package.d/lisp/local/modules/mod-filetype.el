@@ -999,9 +999,16 @@ This function modifies `electric-pair-pairs' buffer-locally."
   (my-auto-mode-ts "/make\\.conf\\'" 'bash-ts-mode 'sh-mode 'bash)
   (my-auto-mode-ts "\\.[jJ][sS]\\'" 'js-ts-mode 'js-mode 'javascript)
   (my-auto-mode-ts "/\\.ipynb\\'" 'json-ts-mode 'js-json-mode 'json)
-  (my-auto-mode-ts "/[dD][oO][cC][kK][eE][rR]\\'" 'dockerfile-ts-mode nil 'dockerfile)
-  (my-auto-mode-ts "/[Cc][Oo][Nn][Tt][Aa][Ii][Nn][Rr][fF][iI][lL][eE]\\'" 'dockerfile-ts-mode nil 'dockerfile)
-  (my-auto-mode-ts "/[dD][oO][cC][kK][eE][rR][fF][iI][lL][eE]\\'" 'dockerfile-ts-mode nil 'dockerfile)
+
+  ;; Exactly Dockerfile
+  ;; (my-auto-mode-ts "/[dD][oO][cC][kK][eE][rR]\\'" 'dockerfile-ts-mode nil 'dockerfile)
+  ;; (my-auto-mode-ts "/[Cc][Oo][Nn][Tt][Aa][Ii][Nn][Rr][fF][iI][lL][eE]\\'" 'dockerfile-ts-mode nil 'dockerfile)
+  ;; (my-auto-mode-ts "/[dD][oO][cC][kK][eE][rR][fF][iI][lL][eE]\\'" 'dockerfile-ts-mode nil 'dockerfile)
+
+  ;; A file name that starts with Dockerfile (like Dockerfile-image1)
+  (my-auto-mode-ts "/[dD][oO][cC][kK][eE][rR][^/]*\\'" 'dockerfile-ts-mode nil 'dockerfile)
+  (my-auto-mode-ts "/[Cc][Oo][Nn][Tt][Aa][Ii][Nn][Ee][rR][fF][iI][lL][eE][^/]*\\'" 'dockerfile-ts-mode nil 'dockerfile)
+  (my-auto-mode-ts "/[dD][oO][cC][kK][eE][rR][fF][iI][lL][eE][^/]*\\'" 'dockerfile-ts-mode nil 'dockerfile)
 
   (if (my-treesit-language-available-p 'lua)
       (progn
