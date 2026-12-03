@@ -1005,6 +1005,14 @@ This function modifies `electric-pair-pairs' buffer-locally."
   ;; (my-auto-mode-ts "/[Cc][Oo][Nn][Tt][Aa][Ii][Nn][Rr][fF][iI][lL][eE]\\'" 'dockerfile-ts-mode nil 'dockerfile)
   ;; (my-auto-mode-ts "/[dD][oO][cC][kK][eE][rR][fF][iI][lL][eE]\\'" 'dockerfile-ts-mode nil 'dockerfile)
 
+  (defun my-setup-dockerfile-ts-mode ()
+    "Set up `dockerfile-ts-mode'.
+Exclude `=' from symbols so that assignments like `ENV FOO=bar' are not
+treated as a single symbol."
+    (set-syntax-table (copy-syntax-table))
+    (modify-syntax-entry ?= "."))
+  (add-hook 'dockerfile-ts-mode-hook #'my-setup-dockerfile-ts-mode)
+
   ;; A file name that starts with Dockerfile (like Dockerfile-image1)
   (my-auto-mode-ts "/[dD][oO][cC][kK][eE][rR][^/]*\\'" 'dockerfile-ts-mode nil 'dockerfile)
   (my-auto-mode-ts "/[Cc][Oo][Nn][Tt][Aa][Ii][Nn][Ee][rR][fF][iI][lL][eE][^/]*\\'" 'dockerfile-ts-mode nil 'dockerfile)

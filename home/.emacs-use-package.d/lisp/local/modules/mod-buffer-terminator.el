@@ -99,7 +99,7 @@
 (defun mod-buffer-terminator-sane ()
   "Buffer terminator crazy."
   (interactive)
-  (setq buffer-terminator-verbose nil)
+  ;; (setq buffer-terminator-verbose nil)
   (setq buffer-terminator-inactivity-timeout (* 60 5))
   (setopt buffer-terminator-interval (* 60 4)))
 
