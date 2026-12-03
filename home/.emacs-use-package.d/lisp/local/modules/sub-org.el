@@ -212,6 +212,16 @@ ORIG-FUN is the function and ARGS are its arguments."
 
 (defvar org-archive-hook)
 
+(defun my-org-parent-todo-p ()
+  "Return non-nil if the current heading has a TODO ancestor."
+  (save-excursion
+    (org-back-to-heading)
+    (let ((parent-todo nil))
+      (while (and (not parent-todo)
+                  (org-up-heading-safe))
+        (setq parent-todo (org-get-todo-state)))
+      parent-todo)))
+
 (defun my-org-toggle-todo ()
   "Toggle the current Org mode item's TODO/DONE."
   (interactive)
@@ -227,32 +237,9 @@ ORIG-FUN is the function and ARGS are its arguments."
                   (org-todo "TODO")
                 (org-todo "DONE")
                 (org-hide-entry)
-                ;; Archive only if there is no parent TODO task
-                (let ((archived-successfully nil))
-                  (ignore archived-successfully)
-
-                  ;; Temporarily bind our detection lambda to the hook
+                (unless (my-org-parent-todo-p)
                   (require 'org-archive)
-                  (let ((org-archive-hook (cons
-                                           (lambda ()
-                                             (setq archived-successfully t))
-                                           org-archive-hook)))
-                    (org-archive-subtree-default)
-
-                    ;; ;; Trigger the archive
-                    ;; (if (my-org-parent-todo-p)
-                    ;;     ;; Do not archive
-                    ;;     (setq archived-successfully t)
-                    ;;   (org-archive-subtree-default))
-                    ;;
-                    ;; ;; Move DONE before the first DONE
-                    ;; (when archived-successfully
-                    ;;   (when (string= (substring-no-properties
-                    ;;                   (let ((state (org-get-todo-state)))
-                    ;;                     (if state state "")))
-                    ;;                  "DONE")
-                    ;;     (my-org-move-todo-before-first-done)))
-                    )))))
+                  (org-archive-subtree-default)))))
         (move-to-column column)))))
 
 (defun my-org-move-todo-before-first-done ()

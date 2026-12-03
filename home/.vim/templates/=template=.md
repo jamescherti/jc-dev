@@ -1,3 +1,3 @@
-# Title
+# ${1:`(file-name-sans-extension (file-name-nondirectory (buffer-file-name)))`}
 
-Paragraph.
+${1:}

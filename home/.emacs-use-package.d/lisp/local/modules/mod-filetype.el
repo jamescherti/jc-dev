@@ -70,10 +70,12 @@ symbols without the suffix `-mode'.  These mappings take precedence."
         (setf (alist-get (car mapping) org-src-lang-modes nil nil #'equal)
               (cdr mapping))))))
 
+;; TODO lightemacs
 (with-eval-after-load 'org-src
   (mod-filetype-automate-org-src
    '(("yaml"   yaml-ts   yaml)
      ("python" python-ts python)
+     ("md"     markdown-ts markdown)
      ("php"    php-ts    php)
      ("js"     js-ts     javascript)
      ("json"   json-ts   json)

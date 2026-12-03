@@ -333,8 +333,8 @@ main() {
   check_gpg
   check_non_ascii
 
-  if [[ "${FORBIDDEN_CHARACTERS:-}" = "" ]] \
-    || [[ "${FORBIDDEN_CHARACTERS:-}" -eq 0 ]]; then
+  if [[ "${ALLOW_FORBIDDEN_CHARACTERS:-}" = "" ]] \
+    || [[ "${ALLOW_FORBIDDEN_CHARACTERS:-}" -eq 0 ]]; then
     check_forbidden_characters
   fi
   # check_syntax

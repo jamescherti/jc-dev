@@ -58,7 +58,7 @@
 
 (defcustom my-custom-dir-variables
   ;; env-deny-all?
-  '(("~/src/tools/efasd"
+  '(("~/src/tools/efasd/"
      . ((env-allow-syntax-checkers . t)
         (env-allow-syntax-checker-package-lint . nil)
         (env-allow-whitespace-cleanup . t)
@@ -79,14 +79,21 @@
         (env-allow-language-servers . nil)
         (env-allow-reformatters . nil)))
 
-    ("~/src/emacs"
+    ("~/src/dev/home-settings/"
+     . ((env-allow-syntax-checkers . t)
+        (env-allow-syntax-checker-package-lint . nil)
+        (env-allow-whitespace-cleanup . t)
+        (env-allow-language-servers . t)
+        (env-allow-reformatters . t)))
+
+    ("~/src/emacs/"
      . ((env-allow-syntax-checkers . t)
         (env-allow-syntax-checker-package-lint . t)
         (env-allow-whitespace-cleanup . t)
         (env-allow-language-servers . t)
         (env-allow-reformatters . t)))
 
-    ("~/Sync/src"
+    ("~/Sync/src/"
      . ((env-allow-syntax-checkers . t)
         (env-allow-syntax-checker-package-lint . nil)
         (env-allow-whitespace-cleanup . t)
