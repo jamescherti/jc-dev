@@ -243,17 +243,15 @@ _ARG is the ignored optional prefix argument from `evil-visual-highlight'."
 (defun evilbuffer-toggle-truncate-line ()
   "Toggle truncate line."
   (interactive)
-  (visual-line-mode 'toggle)
-  ;; (if truncate-lines
-  ;;     ;; When the text is wrapped
-  ;;     (progn
-  ;;       (let ((inhibit-message t))
-  ;;         ;; Wrap
-  ;;         (toggle-truncate-lines 0)))
-  ;;   (let ((inhibit-message t))
-  ;;     ;; Truncate
-  ;;     (toggle-truncate-lines 1)))
-  )
+  (let ((inhibit-message t)
+        (inhibit-redisplay t))
+    (if (or (bound-and-true-p visual-line-mode)
+            (not truncate-lines))
+        (progn
+          (visual-line-mode -1)
+          (toggle-truncate-lines t))
+      (visual-line-mode 1)
+      (toggle-truncate-lines 0))))
 
 (defun evilbuffer-erase ()
   "Delete the entire contents of the current buffer, even if it is read-only."
