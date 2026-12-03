@@ -764,17 +764,23 @@ ARGS are the arguments passed to ORIG-FUN."
 ;; (setq switch-to-prev-buffer-skip 'this)
 ;; (setq switch-to-prev-buffer-skip-regexp "^\\*")
 
-(setq epa-armor t)
+;;; epa
 
-;; TODO light?
-;; (setq-default eldoc-documentation-function 'eldoc-documentation-default)
+(setq epa-file-name-regexp "\\.\\(gpg\\|asc\\)\\(~\\|\\.~[0-9]+~\\)?\\'"
+      epa-armor t
+
+      ;; Manually update the handler alist to recognize the new extension
+      ;; immediately
+      file-name-handler-alist (cons
+                               (cons epa-file-name-regexp #'epa-file-handler)
+                               file-name-handler-alist))
 
 ;; Apply to all future frames, including emacsclient frames
-(add-to-list 'default-frame-alist '(wait-for-wm . nil))
+;; (add-to-list 'default-frame-alist '(wait-for-wm . nil))
 
 ;; Apply immediately to the startup frame if a GUI frame exists
-(when (display-graphic-p)
-  (modify-frame-parameters nil '((wait-for-wm . nil))))
+;; (when (display-graphic-p)
+;;   (modify-frame-parameters nil '((wait-for-wm . nil))))
 
 (setq message-truncate-lines t)
 
@@ -796,10 +802,6 @@ ARGS are the arguments passed to ORIG-FUN."
   (dolist (mode '(;; Structural Editing and Parenthesis Matching
                   wizard-hl-todo-local-mode))
     (add-to-list 'so-long-minor-modes mode t)))
-
-;; Lower the threshold to catch minified files earlier. The default is 10,000
-;; bytes, but external linters and parsers can choke much earlier.
-(setq so-long-threshold 6000)
 
 ;; (setq jit-lock-defer-time 0)
 
@@ -1568,7 +1570,6 @@ ARGS are the arguments passed to ORIG-FUN."
    modus-themes-bold-constructs t
    modus-themes-mixed-fonts nil
 
-   savehist-autosave-interval 650
    tab-bar-history-limit 15
 
    outline-blank-line t
@@ -1606,8 +1607,6 @@ ARGS are the arguments passed to ORIG-FUN."
           grep-template (concat grep-command " <R> <F>")))
 
   (with-eval-after-load 'savehist
-    (setq savehist-autosave-interval 650)
-
     (defvar my-savehist-additional-variables-added nil)
 
     (unless my-savehist-additional-variables-added
@@ -1661,16 +1660,6 @@ ARGS are the arguments passed to ORIG-FUN."
             (when (fboundp 'evil-collection-eat-toggle-send-escape)
               (evil-collection-eat-toggle-send-escape)))))
       (add-hook 'eat-mode-hook 'evil-collection-enable-eat-toggle-send-escape)))
-
-  (setq epg-gpg-program "gpg2"
-        ;; epa-pinentry-mode 'loopback  ;; Obsolete
-
-        epa-file-name-regexp "\\.\\(gpg\\|asc\\)\\(~\\|\\.~[0-9]+~\\)?\\'"
-
-        ;; Manually update the handler alist to recognize the new extension immediately
-        file-name-handler-alist
-        (cons (cons epa-file-name-regexp #'epa-file-handler)
-              file-name-handler-alist))
 
   ;; Add ( and ) to modes such as yaml-ts-mode
   (defvar original-electric-pair-pairs '((40 . 41)   ;; ( and ) for yaml-ts-mode
