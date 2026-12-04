@@ -79,14 +79,14 @@
 ;; functions are permitted to run and do their job.
 ;;
 ;; TODO send an issue to Emacs?
-;; (setq-default indent-line-ignored-functions nil)
+(setq-default indent-line-ignored-functions nil)
 ;; (with-eval-after-load 'indent
 ;;   (push 'smartindent-relative indent-line-ignored-functions))
 
 ;;; smartindent-relative: Default indentation (relative)
 
 (defun smartindent-relative ()
-  "Indent based on the previous non-blank line with lookahead for block structures.
+  "Indent based on the previous non-blank line with lookahead for blocks.
 
 This function wraps `indent-relative' with the following enhancements:
 
@@ -107,42 +107,53 @@ This function wraps `indent-relative' with the following enhancements:
     (unwind-protect
         (indent-relative :first-only :unindented-ok)
 
-      (when (= orig-point (point))
-        (cond
-         ;; Indent when the user presses tab (handles both terminal and GUI Emacs)
-         ((memq last-command-event '(?\t tab))
-          (tab-to-tab-stop))))
+      ;; Indent when the user presses tab
+      (when (and (= orig-point (point))
+                 (memq last-command-event '(?\t tab)))
+        (tab-to-tab-stop))
 
       ;; This is useful for Yaml
       ;; - name: Create file /etc/profile.d/mozilla-custom-wayland.sh
       ;;   ansible.builtin.copy: |     <-------------- Press enter here
       ;;     |     <------- Same indentation as next line
       ;;     dest: /etc/profile.d/mozilla-custom-wayland.sh
-      (let ((previous-indentation (save-excursion
-                                    (when (= 0 (forward-line -1))
-                                      (current-indentation))))
-            (cur-indentation (current-indentation))
-            (next-indentation (save-excursion
-                                (when (= 0 (forward-line 1))
-                                  (current-indentation)))))
-        (when (and previous-indentation
-                   next-indentation
-                   (> next-indentation cur-indentation))
-          (indent-line-to next-indentation))))))
+      (when (or (derived-mode-p 'yaml-ts-mode 'yaml-mode))
+        (let ((previous-indentation (save-excursion
+                                      (when (= 0 (forward-line -1))
+                                        (current-indentation))))
+              (cur-indentation (current-indentation))
+              (next-indentation (save-excursion
+                                  (when (= 0 (forward-line 1))
+                                    (current-indentation)))))
+          (when (and previous-indentation
+                     next-indentation
+                     (> next-indentation cur-indentation))
+            (indent-line-to next-indentation)))))))
 
 (setq-default indent-line-function #'smartindent-relative)
 
+;; (defun my-indent-line-to-previous-nonempty-line ()
+;;   "Indent current line to the indentation of the previous nonempty line."
+;;   (interactive)
+;;   (let ((indentation
+;;          (save-excursion
+;;            (beginning-of-line)
+;;            (if (re-search-backward "^[ \t]*[^ \t\n]" nil t)
+;;                (current-indentation)
+;;              0))))
+;;     (indent-line-to indentation)))
+
 (defun my-set-indent-line-relative ()
   "Indent-line relative."
-  (setq-local indent-line-functions #'smartindent-relative))
+  (setq-local indent-line-function #'smartindent-relative))
 
 ;; TODO lightemacs?
-;; (add-hook 'bash-ts-mode-hook #'my-set-indent-line-relative)
-;; (add-hook 'sh-mode-hook #'my-set-indent-line-relative)
-;; (add-hook 'python-mode-hook #'my-set-indent-line-relative)
-;; (add-hook 'python-ts-mode-hook #'my-set-indent-line-relative)
-;; (add-hook 'yaml-mode-hook #'my-set-indent-line-relative)
-;; (add-hook 'yaml-ts-mode-hook #'my-set-indent-line-relative)
+(add-hook 'bash-ts-mode-hook #'my-set-indent-line-relative)
+(add-hook 'sh-mode-hook #'my-set-indent-line-relative)
+(add-hook 'python-mode-hook #'my-set-indent-line-relative)
+(add-hook 'python-ts-mode-hook #'my-set-indent-line-relative)
+(add-hook 'yaml-mode-hook #'my-set-indent-line-relative)
+(add-hook 'yaml-ts-mode-hook #'my-set-indent-line-relative)
 
 ;;; smartindent-indent-relative-to-visible
 
