@@ -1263,7 +1263,7 @@ main() {
       echo "Run tests"
       echo "-------------------------------------------------------------"
       # || true because some tests can fail
-      make check || true
+      make check-expensive || true
     fi
 
     if [[ "$USE_CLANG" -ne 0 ]]; then
