@@ -131,11 +131,11 @@ This function wraps `indent-relative' with the following enhancements:
                (memq last-command-event '(?\t tab)))
       (tab-to-tab-stop))))
 
-(add-hook 'bash-ts-mode-hook #'lightemacs--setup-indent-relative)
-(add-hook 'sh-mode-hook #'lightemacs--setup-indent-relative)
+;; (add-hook 'bash-ts-mode-hook #'lightemacs--setup-indent-relative)
+;; (add-hook 'sh-mode-hook #'lightemacs--setup-indent-relative)
 
-(add-hook 'python-mode-hook #'lightemacs--setup-indent-relative)
-(add-hook 'python-ts-mode-hook #'lightemacs--setup-indent-relative)
+;; (add-hook 'python-mode-hook #'lightemacs--setup-indent-relative)
+;; (add-hook 'python-ts-mode-hook #'lightemacs--setup-indent-relative)
 
 ;; TODO lightemacs yaml?
 (add-hook 'yaml-mode-hook #'lightemacs--setup-indent-relative)
