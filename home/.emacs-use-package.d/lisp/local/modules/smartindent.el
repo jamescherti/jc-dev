@@ -70,14 +70,12 @@ This function wraps `indent-relative' with the following enhancements:
   (let ((orig-point (point)))
     (indent-relative :first-only :unindented-ok)
 
-    ;; Indent when the user presses tab
-    (when (and (= orig-point (point))
-               (memq last-command-event '(?\t tab)))
-      (tab-to-tab-stop))
-
-    ;; This is useful for Yaml, Bash, Python...
+    ;; Proximity matters
     ;;
-    ;; For example:
+    ;; When there is a non empty line after this line, indent exactly the same
+    ;; as the next line.
+    ;;
+    ;; This is useful for Yaml, Bash, Python... For example:
     ;;
     ;; Yaml
     ;; ----
@@ -92,17 +90,46 @@ This function wraps `indent-relative' with the following enhancements:
     ;;   if True: |     <-------------- Press enter here
     ;;     |     <------- Same indentation as next line
     ;;     print("Hello world")
-    (let ((previous-indentation (save-excursion
-                                  (when (= 0 (forward-line -1))
-                                    (current-indentation))))
-          (cur-indentation (current-indentation))
-          (next-indentation (save-excursion
-                              (when (= 0 (forward-line 1))
-                                (current-indentation)))))
-      (when (and previous-indentation
-                 next-indentation
-                 (> next-indentation cur-indentation))
-        (indent-line-to next-indentation)))))
+    ;;
+    ;; Exception
+    ;; ---------
+    ;; def __init__(self, base_url: str, username: str, app_password: str):
+    ;;     """Initialize the WordPress API client.
+    ;;     Args:
+    ;;         base_url: The base URL of the WordPress site
+    ;;             (e.g., 'https://example.com'). | <---- Press enter here
+    ;;             |   <---- the cursor should land here
+    ;;         username: The WordPress admin username.
+    ;;         app_password: The application password generated in WordPress.
+    ;; TODO how to reliably check if a line is empty (ignore comments)
+    ;;      something builtin.
+    (let* ((prev-indentation (save-excursion
+                               ;; 0 = Successfully moved forward
+                               (when (= 0 (forward-line -1))
+                                 (let ((contains-text (not (looking-at-p "^[ \t]*$"))))
+                                   (when contains-text
+                                     (current-indentation))))))
+           (next-indentation (save-excursion
+                               ;; 0 = Successfully moved forward
+                               (when (= 0 (forward-line 1))
+                                 (let ((contains-text (not (looking-at-p "^[ \t]*$"))))
+                                   (when contains-text
+                                     (current-indentation))))))
+           ;; Current indentation is the same as the previous non empty line
+           (cur-indentation (when next-indentation
+                              (current-indentation))))
+      (when (and next-indentation
+                 cur-indentation
+                 prev-indentation
+                 ;; Exception: when the previous line is non empty
+                 (< prev-indentation next-indentation)
+                 (/= next-indentation cur-indentation))
+        (indent-line-to next-indentation)))
+
+    ;; Indent when the user presses tab
+    (when (and (= orig-point (point))
+               (memq last-command-event '(?\t tab)))
+      (tab-to-tab-stop))))
 
 (add-hook 'bash-ts-mode-hook #'lightemacs--setup-indent-relative)
 (add-hook 'sh-mode-hook #'lightemacs--setup-indent-relative)
