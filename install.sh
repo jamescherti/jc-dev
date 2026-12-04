@@ -289,6 +289,8 @@ copy_emacs_pre_commit_files() {
 copy_unified_files() {
   cd "$SCRIPT_DIR" || return 1
 
+  copy_unified_python_project "$HOME/src/dev/wip/ansible/misc/data/dreamhost/jamescherti/wordpress-automation"
+
   copy_unified_python_project "$HOME/src/python/ansible-cleanup"
   copy_unified_python_project "$HOME/src/python/batchfetch"
   # cafe
