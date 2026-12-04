@@ -32,6 +32,7 @@
 ;; Enter within a comment context will both insert a new line and correctly
 ;; indent it to match the comment's indentation level, facilitating more
 ;; consistent formatting of multi-line comments.
+;; TODO lightemacs?
 (unless noninteractive
   ;; RET: Rebound to 'comment-indent-new-line'. This ensures that pressing Enter
   ;; inside or after a comment block correctly continues the comment structure
@@ -44,48 +45,11 @@
   ;; demand, rather than relying on automatic triggers.
   (global-set-key (kbd "C-<return>") #'newline-and-indent))
 
-;; Disable 'electric-indent-mode' globally. This mode is the root cause of
-;; unexpected cursor jumps and re-indentation triggered by character insertion.
-;; By setting it to -1 and ensuring the default value is nil, we guarantee that
-;; typing or pressing Enter never triggers automatic reformatting, providing a
-;; consistent experience across all buffers.
-;; (with-eval-after-load 'electric
-;;   (when (bound-and-true-p electric-indent-mode)
-;;     (electric-indent-mode -1))
-;;   (setq-default electric-indent-mode nil)
-;;   (advice-add 'electric-indent-mode :override #'ignore)
-;;   (advice-add 'electric-indent-local-mode :override #'ignore))
+(defun lightemacs--setup-indent-relative ()
+  "Indent-line relative."
+  (setq-local indent-line-function #'lightemacs-indent-relative))
 
-;; In certain modes (like `text-mode'), pressing Return multiple times causes
-;; Emacs to lose your current indentation. The cursor drops to column 0 on
-;; consecutive blank lines instead of maintaining the indent level.
-;;
-;; The Cause:
-;;
-;; When you create a new indented line, Emacs runs `indent-according-to-mode'.
-;; If the mode's specific indentation function (such as `indent-relative') is
-;; listed in `indent-line-ignored-functions', Emacs intercepts the call. Instead
-;; of running the proper function, Emacs applies a basic fallback that only
-;; checks the immediately preceding line. If that preceding line is blank, the
-;; fallback fails and sets the indentation to zero.
-;;
-;; The Solution:
-;;
-;; By setting `indent-line-ignored-functions' to nil globally, we disable this
-;; interception mechanism completely. This forces Emacs to always execute the
-;; assigned `indent-line-function'. These underlying functions already have the
-;; proper logic to scan backward over multiple blank lines until they find actual
-;; text to copy the indentation from. Clearing the ignore list ensures these
-;; functions are permitted to run and do their job.
-;;
-;; TODO send an issue to Emacs?
-(setq-default indent-line-ignored-functions nil)
-;; (with-eval-after-load 'indent
-;;   (push 'smartindent-relative indent-line-ignored-functions))
-
-;;; smartindent-relative: Default indentation (relative)
-
-(defun smartindent-relative ()
+(defun lightemacs-indent-relative ()
   "Indent based on the previous non-blank line with lookahead for blocks.
 
 This function wraps `indent-relative' with the following enhancements:
@@ -104,56 +68,55 @@ This function wraps `indent-relative' with the following enhancements:
    to match the next line."
 
   (let ((orig-point (point)))
-    (unwind-protect
-        (indent-relative :first-only :unindented-ok)
+    (indent-relative :first-only :unindented-ok)
 
-      ;; Indent when the user presses tab
-      (when (and (= orig-point (point))
-                 (memq last-command-event '(?\t tab)))
-        (tab-to-tab-stop))
+    ;; Indent when the user presses tab
+    (when (and (= orig-point (point))
+               (memq last-command-event '(?\t tab)))
+      (tab-to-tab-stop))
 
-      ;; This is useful for Yaml
-      ;; - name: Create file /etc/profile.d/mozilla-custom-wayland.sh
-      ;;   ansible.builtin.copy: |     <-------------- Press enter here
-      ;;     |     <------- Same indentation as next line
-      ;;     dest: /etc/profile.d/mozilla-custom-wayland.sh
-      (when (or (derived-mode-p 'yaml-ts-mode 'yaml-mode))
-        (let ((previous-indentation (save-excursion
-                                      (when (= 0 (forward-line -1))
-                                        (current-indentation))))
-              (cur-indentation (current-indentation))
-              (next-indentation (save-excursion
-                                  (when (= 0 (forward-line 1))
-                                    (current-indentation)))))
-          (when (and previous-indentation
-                     next-indentation
-                     (> next-indentation cur-indentation))
-            (indent-line-to next-indentation)))))))
+    ;; This is useful for Yaml, Bash, Python...
+    ;;
+    ;; For example:
+    ;;
+    ;; Yaml
+    ;; ----
+    ;; - name: Create file /etc/profile.d/mozilla-custom-wayland.sh
+    ;;   ansible.builtin.copy: |     <-------------- Press enter here
+    ;;     |     <------- Same indentation as next line
+    ;;     dest: /etc/profile.d/mozilla-custom-wayland.sh
+    ;;
+    ;; Python
+    ;; ------
+    ;; while True:
+    ;;   if True: |     <-------------- Press enter here
+    ;;     |     <------- Same indentation as next line
+    ;;     print("Hello world")
+    (let ((previous-indentation (save-excursion
+                                  (when (= 0 (forward-line -1))
+                                    (current-indentation))))
+          (cur-indentation (current-indentation))
+          (next-indentation (save-excursion
+                              (when (= 0 (forward-line 1))
+                                (current-indentation)))))
+      (when (and previous-indentation
+                 next-indentation
+                 (> next-indentation cur-indentation))
+        (indent-line-to next-indentation)))))
 
-(setq-default indent-line-function #'smartindent-relative)
+(add-hook 'bash-ts-mode-hook #'lightemacs--setup-indent-relative)
+(add-hook 'sh-mode-hook #'lightemacs--setup-indent-relative)
 
-;; (defun my-indent-line-to-previous-nonempty-line ()
-;;   "Indent current line to the indentation of the previous nonempty line."
-;;   (interactive)
-;;   (let ((indentation
-;;          (save-excursion
-;;            (beginning-of-line)
-;;            (if (re-search-backward "^[ \t]*[^ \t\n]" nil t)
-;;                (current-indentation)
-;;              0))))
-;;     (indent-line-to indentation)))
+(add-hook 'python-mode-hook #'lightemacs--setup-indent-relative)
+(add-hook 'python-ts-mode-hook #'lightemacs--setup-indent-relative)
 
-(defun my-set-indent-line-relative ()
-  "Indent-line relative."
-  (setq-local indent-line-function #'smartindent-relative))
+;; TODO lightemacs yaml?
+(add-hook 'yaml-mode-hook #'lightemacs--setup-indent-relative)
+(add-hook 'yaml-ts-mode-hook #'lightemacs--setup-indent-relative)
 
-;; TODO lightemacs?
-(add-hook 'bash-ts-mode-hook #'my-set-indent-line-relative)
-(add-hook 'sh-mode-hook #'my-set-indent-line-relative)
-(add-hook 'python-mode-hook #'my-set-indent-line-relative)
-(add-hook 'python-ts-mode-hook #'my-set-indent-line-relative)
-(add-hook 'yaml-mode-hook #'my-set-indent-line-relative)
-(add-hook 'yaml-ts-mode-hook #'my-set-indent-line-relative)
+(add-hook 'haskell-ts-mode-hook #'lightemacs--setup-indent-relative)
+
+(add-hook 'txt-file-mode-hook #'lightemacs--setup-indent-relative)
 
 ;;; smartindent-indent-relative-to-visible
 
@@ -217,56 +180,46 @@ If no suitable indent point is found and UNINDENTED-OK is nil, fall back to
        (t
         (tab-to-tab-stop))))))
 
-;;; DISABLED: smart indent relative 2
+;;; DISABLE
 
-;; (defun smartindent-relative2 ()
-;;   "Indent based on the previous non-blank line with lookahead for blocks.
-;; This function wraps `indent-relative' with two enhancements:
-;; 1. Strict Tab Fallback: It suppresses the default `tab-to-tab-stop' fallback
-;;    behavior of `indent-relative' unless the command was triggered by an explicit
-;;    TAB key press. This prevents unwanted tab stops from being inserted when
-;;    simply pressing Return.
-;; 2. Lookahead Alignment: After calculating the relative indentation from the
-;;    previous line, it checks the indentation of the immediately following line.
-;;    If the next line has a deeper indentation than the current line, it aligns
-;;    the current line to match the next line. This is particularly useful in
-;;    formats like YAML when inserting a new line above an indented block."
-;;   ;; (indent-relative :first-only :unindented-ok)
-;;   ;; (when indent-line-ignored-functions
-;;   ;;   (setq-local indent-line-ignored-functions '()))
+;; Disable 'electric-indent-mode' globally. This mode is the root cause of
+;; unexpected cursor jumps and re-indentation triggered by character insertion.
+;; By setting it to -1 and ensuring the default value is nil, we guarantee that
+;; typing or pressing Enter never triggers automatic reformatting, providing a
+;; consistent experience across all buffers.
+;; (with-eval-after-load 'electric
+;;   (when (bound-and-true-p electric-indent-mode)
+;;     (electric-indent-mode -1))
+;;   (setq-default electric-indent-mode nil)
+;;   (advice-add 'electric-indent-mode :override #'ignore)
+;;   (advice-add 'electric-indent-local-mode :override #'ignore))
+
+;; In certain modes (like `text-mode'), pressing Return multiple times causes
+;; Emacs to lose your current indentation. The cursor drops to column 0 on
+;; consecutive blank lines instead of maintaining the indent level.
 ;;
-;;   (let ((orig-point (point)))
-;;     (unwind-protect
-;;         ;; first-only: Indent the current line like the previous nonblank line.
-;;         ;; Indent to the first indentation position in the previous nonblank
-;;         ;; line if that position is greater than the current column.
-;;         ;;
-;;         ;; unindented-ok: controls whether indent-relative is allowed to do
-;;         ;; nothing when it cannot find a sensible indentation target.
-;;         (indent-relative :first-only :unindented-ok)
+;; The Cause:
 ;;
-;;       (when (= orig-point (point))
-;;         (cond
-;;          ;; Indent when the user presses tab
-;;          ((eq last-command-event ?\t)
-;;           (tab-to-tab-stop))))
+;; When you create a new indented line, Emacs runs `indent-according-to-mode'.
+;; If the mode's specific indentation function (such as `indent-relative') is
+;; listed in `indent-line-ignored-functions', Emacs intercepts the call. Instead
+;; of running the proper function, Emacs applies a basic fallback that only
+;; checks the immediately preceding line. If that preceding line is blank, the
+;; fallback fails and sets the indentation to zero.
 ;;
-;;       ;; This is useful for Yaml
-;;       ;; - name: Create file /etc/profile.d/mozilla-custom-wayland.sh
-;;       ;;   ansible.builtin.copy: |     <-------------- Press enter here
-;;       ;;     |     <------- Same indentation as next line
-;;       ;;     dest: /etc/profile.d/mozilla-custom-wayland.sh
-;;       (let ((previous-indentation (save-excursion
-;;                                     (when (= 0 (forward-line -1))
-;;                                       (current-indentation))))
-;;             (cur-indentation (current-indentation))
-;;             (next-indentation (save-excursion
-;;                                 (when (= 0 (forward-line 1))
-;;                                   (current-indentation)))))
-;;         (when (and previous-indentation
-;;                    next-indentation
-;;                    (> next-indentation cur-indentation))
-;;           (indent-line-to next-indentation))))))
+;; The Solution:
+;;
+;; By setting `indent-line-ignored-functions' to nil globally, we disable this
+;; interception mechanism completely. This forces Emacs to always execute the
+;; assigned `indent-line-function'. These underlying functions already have the
+;; proper logic to scan backward over multiple blank lines until they find actual
+;; text to copy the indentation from. Clearing the ignore list ensures these
+;; functions are permitted to run and do their job.
+;;
+;; TODO send an issue to Emacs?
+;; (setq-default indent-line-ignored-functions nil)
+;; (with-eval-after-load 'indent
+;;   (push 'lightemacs-indent-relative indent-line-ignored-functions))
 
 ;;; Provide
 
