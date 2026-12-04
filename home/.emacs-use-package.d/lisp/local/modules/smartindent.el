@@ -79,7 +79,9 @@
 ;; functions are permitted to run and do their job.
 ;;
 ;; TODO send an issue to Emacs?
-(setq-default indent-line-ignored-functions nil)
+;; (setq-default indent-line-ignored-functions nil)
+;; (with-eval-after-load 'indent
+;;   (push 'smartindent-relative indent-line-ignored-functions))
 
 ;;; smartindent-relative: Default indentation (relative)
 
@@ -134,10 +136,13 @@ This function wraps `indent-relative' with the following enhancements:
   "Indent-line relative."
   (setq-local indent-line-functions #'smartindent-relative))
 
-(add-hook 'bash-ts-mode-hook #'my-set-indent-line-relative)
-(add-hook 'sh-mode-hook #'my-set-indent-line-relative)
-(add-hook 'python-mode-hook #'my-set-indent-line-relative)
-(add-hook 'python-ts-mode-hook #'my-set-indent-line-relative)
+;; TODO lightemacs?
+;; (add-hook 'bash-ts-mode-hook #'my-set-indent-line-relative)
+;; (add-hook 'sh-mode-hook #'my-set-indent-line-relative)
+;; (add-hook 'python-mode-hook #'my-set-indent-line-relative)
+;; (add-hook 'python-ts-mode-hook #'my-set-indent-line-relative)
+;; (add-hook 'yaml-mode-hook #'my-set-indent-line-relative)
+;; (add-hook 'yaml-ts-mode-hook #'my-set-indent-line-relative)
 
 ;;; smartindent-indent-relative-to-visible
 
