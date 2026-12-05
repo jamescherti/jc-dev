@@ -208,7 +208,7 @@ When non-nil, `tab-width' is updated automatically when a major mode loads.")
 (defun my-gc-cons-threshold-mode-line ()
   "Return a short string with the current `gc-cons-threshold`."
   (format " GC:%s" (cond
-                    ((= gc-cons-threshold most-positive-fixnum) "∞")
+                    ((= gc-cons-threshold most-positive-fixnum) "{U+221E}")
                     (t (format "%sM" (/ gc-cons-threshold 1000000))))))
 
 (setq-default mode-line-position '("%l:%c  |  %p"))
@@ -907,10 +907,10 @@ ARGS are the arguments passed to ORIG-FUN."
 ;;   ;; Ensure the standard display table is initialized to prevent type errors.
 ;;   (setq standard-display-table (or standard-display-table (make-display-table)))
 ;;
-;;   ;; Set the window divider to a solid Unicode vertical bar (│).
+;;   ;; Set the window divider to a solid Unicode vertical bar ({U+2502}).
 ;;   (set-display-table-slot standard-display-table 'vertical-border ?\u2502)
 ;;
-;;   ;; Set the truncated line indicator to a Unicode rightwards arrow (→).
+;;   ;; Set the truncated line indicator to a Unicode rightwards arrow (->).
 ;;   (set-display-table-slot standard-display-table 'truncation ?\u2192))
 
 ;; TODO minimal-emacs?
@@ -1363,14 +1363,14 @@ ARGS are the arguments passed to ORIG-FUN."
 ;; (setq org-persist--refresh-gc-lock-timer t) ;; Disable it
 
 ;; Why this is the best default:
-;; 🧹 Strips clutter: Removes properties that are rarely useful when yanked
+;; {U+1F9F9} Strips clutter: Removes properties that are rarely useful when yanked
 ;; (e.g., read-only, highlighting, clickable behavior).
 ;;
-;; 🧠 Preserves semantics: Keeps properties like face, display, and composition
+;; {U+1F9E0} Preserves semantics: Keeps properties like face, display, and composition
 ;; that affect how the text looks or behaves in modes where that's important
 ;; (e.g., org-mode, markdown-mode, emacs-lisp-mode).
 ;;
-;; 🛠️ Safe and predictable: Avoids unintended side effects of setting it to t,
+;; {U+1F6E0} Safe and predictable: Avoids unintended side effects of setting it to t,
 ;; which may silently break display or behavior in some buffers.
 ;;
 ;; Others:
@@ -1436,7 +1436,7 @@ ARGS are the arguments passed to ORIG-FUN."
   "This function is executed right before loading modules."
   ;; pre early init
   (setq uniquify-buffer-name-style 'reverse
-        uniquify-separator "•"
+        uniquify-separator "-"
 
         ;; I find the default prefix for smerge-mode C-c^ cumbersome so I have changed
         ;; it to C-cv
@@ -1639,9 +1639,9 @@ ARGS are the arguments passed to ORIG-FUN."
 
   (setq
    ;; Modify all of them
-   ;; ORIGINAL:               "[--!|#%;>*·-‣⁃◦    ]*"
+   ;; ORIGINAL:               "[--!|#%;>*{U+00B7}-{U+2023}{U+2043}{U+25E6}    ]*"
    ;; This prevents fill from adding - to every new line
-   adaptive-fill-regexp "[ !|#%;>*·-‣⁃◦ ]*"
+   adaptive-fill-regexp "[ !|#%;>*{U+00B7}-{U+2023}{U+2043}{U+25E6} ]*"
 
    ;; Display the current line and column numbers in the mode line
    ;; Non-nil if searches and matches should ignore case.
@@ -3499,10 +3499,10 @@ ARGS - the arguments passed to the original function"
   ;; (setq shell-pop-term-shell "/usr/bin/env bash")
   ;; (setq shell-pop-window-position "full")
   (setq shell-pop-window-position "bottom"
-        shell-pop-full-span nil
+        shell-pop-full-span t
         shell-pop-autocd-to-working-dir nil
         shell-pop-term-shell "tmux-session emacs"
-        shell-pop-window-size 80
+        shell-pop-window-size 50
         shell-pop-restore-window-configuration t))
 
 ;;; shell-pop: Change the default directory to project directory
@@ -3813,18 +3813,6 @@ WINDOW-OR-FRAME is provided by `window-buffer-change-functions'."
 
 ;;; vterm
 
-(setq vterm-shell "/usr/bin/env bash")
-
-;;; terminal: Speed up
-
-;; Limit vterm scrollback history to maintain high performance. As buffers grow
-;; massive, Emacs's display engine and garbage collector slow down. Keeping the
-;; buffer small prevents this lag. The default is 1000. Avoid increasing this to
-;; 100000 to prevent severe slowdowns. Setting this to 0 disables scrollback
-;; history entirely, which maximizes speed by eliminating the overhead of
-;; managing and rendering historical output lines in the buffer.
-;; (setq vterm-max-scrollback 0)
-
 ;; Removed: ("C-u" "C-g" "C-h" "C-l")
 (setq vterm-keymap-exceptions '("C-w" "C-c" "C-x" "M-RET" "M-x" "M-o" "C-y"
                                 "M-y")
@@ -3845,6 +3833,22 @@ WINDOW-OR-FRAME is provided by `window-buffer-change-functions'."
       ;; terminal applications to toggle blinking. Ensure you leave this set to
       ;; t.
       vterm-ignore-blink-cursor t)
+
+(setq vterm-shell "/usr/bin/env bash")
+
+;; (setq vterm-set-bold-hightbright t)
+;; (setq vterm-disable-bold t)
+;; (setq vterm-copy-exclude-prompt t)
+
+;; Limit vterm scrollback history to maintain high performance. As buffers grow
+;; massive, Emacs's display engine and garbage collector slow down. Keeping the
+;; buffer small prevents this lag. The default is 1000. Avoid increasing this to
+;; 100000 to prevent severe slowdowns. Setting this to 0 disables scrollback
+;; history entirely, which maximizes speed by eliminating the overhead of
+;; managing and rendering historical output lines in the buffer.
+;; (setq vterm-max-scrollback 0)
+
+;;; terminal: Speed up
 
 ;; (setq
 ;;  ;; eat-enable-yank-to-terminal t
@@ -6046,7 +6050,7 @@ on text following the cursor."
 
 ;;; DISABLED: auto-highlight-symbol
 
-;; Default: M-→/← moves to the next/previous instance of the currently
+;; Default: M-->/<- moves to the next/previous instance of the currently
 ;; highlighted word
 ;; (use-package auto-highlight-symbol
 ;;   :commands (global-auto-highlight-symbol-mode
@@ -6089,7 +6093,7 @@ on text following the cursor."
 ;;   )
 
 ;; This breaks Org Exports; e.g.,
-;; C-c C-e h o  ⇒  Match data clobbered by buffer modification hooks
+;; C-c C-e h o  {U+21D2}  Match data clobbered by buffer modification hooks
 
 ;;; DISABLED: cov / underdover
 

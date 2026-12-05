@@ -1540,13 +1540,6 @@ search direction (default: \='forward)."
 
 (add-hook 'vterm-mode-hook #'my-evil-collection-vterm-toggle-send-escape)
 
-;; (setq vterm-set-bold-hightbright t)
-;; (setq vterm-disable-bold t)
-;; (setq vterm-copy-exclude-prompt t)
-;; "C-x" "C-c" "C-g"
-
-;; C-w to change the window in vim
-
 ;; Disables inverse video rendering in vterm.
 ;; This fixes the issue where the underlying shell visually highlights
 ;; pasted text with a white background due to bracketed paste mode.
@@ -1581,10 +1574,13 @@ search direction (default: \='forward)."
   (when (fboundp 'vterm-send-string)
     (let* ((text (current-kill 0 t))
            (clean-text (substring-no-properties text)))
-      (vterm-send-string clean-text)))
-  )
+      (vterm-send-string clean-text))))
 
 ;; Evil state mappings for smooth transitions
+;; Doesn't work
+;; (with-eval-after-load 'vterm
+;;   (define-key vterm-mode-map (kbd "C-a p") #'vterm-yank))
+
 (with-eval-after-load 'vterm
   ;; Map common insert keys to jump to the prompt first
   (evil-define-key 'normal vterm-mode-map
@@ -1593,9 +1589,17 @@ search direction (default: \='forward)."
     "I" 'my-vterm-insert-at-prompt
     "A" 'my-vterm-insert-at-prompt)
 
+  ;; (define-key vterm-mode-map (kbd "C-a") nil)
+  ;; TODO fix
+  ;; (let ((insert-map (evil-get-auxiliary-keymap vterm-mode-map 'insert t)))
+  ;;   ;; (keymap-unset insert-map "C-a" t)
+  ;;   (define-key insert-map (kbd "C-a p") #'my-vterm-direct-paste))
+
   ;; Bind C-y to paste in vterm insert mode
   (evil-define-key 'insert vterm-mode-map
     (kbd "C-y") 'my-vterm-direct-paste
+    ;; TODO fix
+    ;; (kbd "C-a p") 'my-vterm-direct-paste
     ;; Alternatively, bind C-S-v to paste in vterm insert mode
     (kbd "C-S-v") 'my-vterm-direct-paste
     ;; Return to insert mode easily
@@ -1603,7 +1607,6 @@ search direction (default: \='forward)."
     ;; Escape to normal state using C-c <escape> or C-c [
     (kbd "C-c <escape>") 'evil-normal-state
     (kbd "C-c [") 'evil-normal-state))
-
 
 ;;; Silence C-f
 
@@ -1755,7 +1758,7 @@ In `outline-mode', `org-mode', or `outline-minor-mode', unfold the region first.
 
 (define-key evil-normal-state-map (kbd "<leader>sd") 'quick-sdcv-search-input)
 
-;; (setq quick-sdcv-dictionary-prefix-symbol "►")
+;; (setq quick-sdcv-dictionary-prefix-symbol "{U+25BA}")
 
 ;; Dictionary lookup
 (dolist (mode-hook '(markdown-mode-hook
