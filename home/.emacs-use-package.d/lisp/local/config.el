@@ -29,6 +29,10 @@
 (setq debug-on-error t)
 ;; (setq comp-libgccjit-reproducer t)
 
+;; TODO minimal-emacs README
+(setq package-quickstart t)
+(add-hook 'kill-emacs-hook #'package-quickstart-refresh)
+
 ;;; Profiling
 
 ;; (profiler-start 'cpu)
