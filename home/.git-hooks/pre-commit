@@ -34,6 +34,10 @@ echo "[INFO] Author: $AUTHORINFO"
 
 declare -A GIT_CONFIG=()
 
+# Will be updated later by the update_list_files function
+MODIFIED_FILES=()
+DELETED_FILES=()
+
 load_git_config() {
   local line key
   while IFS= read -r line; do
@@ -140,9 +144,6 @@ check_gpg() {
 }
 
 update_list_files() {
-  MODIFIED_FILES=()
-  DELETED_FILES=()
-
   # A=added C=Copied M=Modified R=Renamed
   local status file
   while IFS=$'\t' read -r status file; do
@@ -224,20 +225,42 @@ fix_glyphs() {
 
   echo
   echo "[CHECK] Fixing glyphs with: $glyphfix_bin"
-  local file numstat fixed
+
+  local file numstat
   for file in "${MODIFIED_FILES[@]}"; do
+    # Skip deleted files, symlinks, and non-regular files.
+    if [[ ! -f "$file" || -L "$file" ]]; then
+      echo "[SKIP] Not a regular file: $file"
+      continue
+    fi
+
     # Binary files show '-' in the numstat output.
-    numstat=$(git diff --cached --numstat "$AGAINST" -- "$file")
+    if ! numstat=$(git diff --cached --numstat "$AGAINST" -- "$file"); then
+      error "[ERROR] Could not inspect staged file: $file"
+      exit 1
+    fi
+
     if [[ "${numstat%%$'\t'*}" == "-" ]]; then
       echo "[SKIP] Binary file: $file"
       continue
     fi
 
-    if ! glyphfix "$file"; then
-      error "[ERROR] glyphfix failed on: $file. Is it a valid UTF-8 text file?"
+    # Avoid accidentally staging previously unstaged changes.
+    if ! git diff --quiet -- "$file"; then
+      error "[ERROR] Unstaged changes detected: $file"
       exit 1
     fi
-    git add -- "$file"
+
+    if ! "$glyphfix_bin" "$file"; then
+      error "[ERROR] glyphfix failed on: $file"
+      exit 1
+    fi
+
+    if ! git add -- "$file"; then
+      error "[ERROR] Could not stage glyph-fixed file: $file"
+      exit 1
+    fi
+
     echo "[GLYPHS FIXED] $file"
   done
 }
