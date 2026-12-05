@@ -29,10 +29,6 @@
 (setq debug-on-error t)
 ;; (setq comp-libgccjit-reproducer t)
 
-;; TODO minimal-emacs README
-(setq package-quickstart t)
-(add-hook 'kill-emacs-hook #'package-quickstart-refresh)
-
 ;;; Profiling
 
 ;; (profiler-start 'cpu)
@@ -2250,9 +2246,16 @@ Set this to nil to disable this feature.")
 
 (add-hook 'lightemacs-pre-init-hook #'my-lightemacs-init-local-packages)
 
+;;; Quick start
+
+;; TODO minimal-emacs README
+;; (when (eq lightemacs-package-manager 'builtin-package)
+;;   (setq package-quickstart t)
+;;   (add-hook 'kill-emacs-hook #'package-quickstart-refresh))
+
 ;;; Provide
 
-(provide 'config)
+;; (provide 'config)
 
 ;; Local variables:
 ;; byte-compile-warnings: (not lexical free-vars)
