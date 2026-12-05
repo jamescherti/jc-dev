@@ -372,8 +372,8 @@ main() {
     || [[ "${ALLOW_FORBIDDEN_CHARACTERS:-}" -eq 0 ]]; then
     check_forbidden_characters
   fi
-  # check_syntax
 
+  # check_syntax
   check_arch_linux
   check_pre_commit "$@"
 }
