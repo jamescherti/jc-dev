@@ -211,6 +211,37 @@ check_forbidden_characters() {
   fi
 }
 
+fix_glyphs() {
+  # Ensure that all glyphs are fixed in every text file that is committed by
+  # running it through glyphfix, which is expected to be in $PATH. It normalizes
+  # AI-generated text (curly quotes, em dashes, ...) to ASCII. Binary files are
+  # left untouched.
+  local glyphfix_bin
+  if ! glyphfix_bin=$(type -P glyphfix); then
+    error "[ERROR] glyphfix not found in $PATH."
+    exit 1
+  fi
+
+  echo
+  echo "[CHECK] Fixing glyphs with: $glyphfix_bin"
+  local file numstat fixed
+  for file in "${MODIFIED_FILES[@]}"; do
+    # Binary files show '-' in the numstat output.
+    numstat=$(git diff --cached --numstat "$AGAINST" -- "$file")
+    if [[ "${numstat%%$'\t'*}" == "-" ]]; then
+      echo "[SKIP] Binary file: $file"
+      continue
+    fi
+
+    if ! glyphfix "$file"; then
+      error "[ERROR] glyphfix failed on: $file. Is it a valid UTF-8 text file?"
+      exit 1
+    fi
+    git add -- "$file"
+    echo "[GLYPHS FIXED] $file"
+  done
+}
+
 check_syntax() {
   # SYNTAX CHECK
   echo
@@ -332,6 +363,10 @@ main() {
   check_email_change "$@"
   check_gpg
   check_non_ascii
+
+  # Fix the glyphs of every text file that is about to be committed,
+  # so that check_forbidden_characters runs on the fixed content.
+  fix_glyphs
 
   if [[ "${ALLOW_FORBIDDEN_CHARACTERS:-}" = "" ]] \
     || [[ "${ALLOW_FORBIDDEN_CHARACTERS:-}" -eq 0 ]]; then
