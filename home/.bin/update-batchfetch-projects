@@ -44,7 +44,7 @@ MISSING_REPOSITORIES: list[dict[str, str | None]] = [
     },
     {
         "uri": "git@github.com:jamescherti/python-dpc3848v-wifi-modem",
-        "directory": "linux/python-dpc3848v-wifi-modem",
+        "directory": "legacy/python-dpc3848v-wifi-modem",
         "upstream_uri": None,
     },
     {
