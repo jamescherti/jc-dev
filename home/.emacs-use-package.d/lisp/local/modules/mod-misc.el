@@ -3563,17 +3563,6 @@ ARGS - the arguments passed to the original function"
       ;;                                                   (shell-quote-argument ,proj-name)))))
       ;;                                    (ansi-term shell-cmd)))))
 
-      ;; (setopt shell-pop-shell-type
-      ;;         (list "vterm"
-      ;;               buf-name
-      ;;               `(lambda ()
-      ;;                  (let* ((bash-shell (executable-find "bash"))
-      ;;                         (process-environment
-      ;;                          (cons (format "SHELL=%s" bash-shell)
-      ;;                                process-environment))
-      ;;                         (vterm-shell "bash")
-      ;;                         (tmux-buffer (vterm ,buf-name)))))))
-
       (setopt shell-pop-shell-type
               (list "vterm"
                     buf-name
@@ -3582,12 +3571,24 @@ ARGS - the arguments passed to the original function"
                               (process-environment
                                (cons (format "SHELL=%s" bash-shell)
                                      process-environment))
-                              (vterm-shell
-                               (format "tmux-session emacs-%s"
-                                       (replace-regexp-in-string
-                                        "[^a-z0-9]+" "-"
-                                        (shell-quote-argument ,proj-name))))
+                              (vterm-shell "bash")
                               (tmux-buffer (vterm ,buf-name)))))))
+
+      ;; TODO fix tmux bug with emacs cli
+      ;; (setopt shell-pop-shell-type
+      ;;         (list "vterm"
+      ;;               buf-name
+      ;;               `(lambda ()
+      ;;                  (let* ((bash-shell (executable-find "bash"))
+      ;;                         (process-environment
+      ;;                          (cons (format "SHELL=%s" bash-shell)
+      ;;                                process-environment))
+      ;;                         (vterm-shell
+      ;;                          (format "tmux-session emacs-%s"
+      ;;                                  (replace-regexp-in-string
+      ;;                                   "[^a-z0-9]+" "-"
+      ;;                                   (shell-quote-argument ,proj-name))))
+      ;;                         (tmux-buffer (vterm ,buf-name)))))))
       )))
 
 (with-eval-after-load 'shell-pop
