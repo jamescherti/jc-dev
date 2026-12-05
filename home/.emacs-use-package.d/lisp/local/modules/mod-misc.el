@@ -3502,7 +3502,7 @@ ARGS - the arguments passed to the original function"
         shell-pop-full-span t
         shell-pop-autocd-to-working-dir nil
         shell-pop-term-shell "tmux-session emacs"
-        shell-pop-window-size 50
+        shell-pop-window-size 80
         shell-pop-restore-window-configuration t))
 
 ;;; shell-pop: Change the default directory to project directory

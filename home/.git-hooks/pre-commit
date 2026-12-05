@@ -202,8 +202,8 @@ check_forbidden_characters() {
     # Extract only the added lines in the staged changes and grep for
     # typographic quotes using proper locale settings for UTF-8
     if git diff --no-ext-diff --cached -- "$file" \
-      | grep -E '^\+([^+]|$)' | grep -q -E "’|‘|—"; then
-      error "[ERROR] Forbidden characters ('’', '‘', —...) introduced in: $file"
+      | grep -E '^\+([^+]|$)' | grep -q -E "'|'|, "; then
+      error "[ERROR] Forbidden characters (''', ''', , ...) introduced in: $file"
       fault=1
     fi
   done
@@ -251,7 +251,7 @@ fix_glyphs() {
       exit 1
     fi
 
-    if ! "$glyphfix_bin" "$file"; then
+    if ! "$glyphfix_bin" "$file" -o "$file"; then
       error "[ERROR] glyphfix failed on: $file"
       exit 1
     fi
