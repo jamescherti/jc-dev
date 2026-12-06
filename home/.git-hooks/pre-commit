@@ -213,6 +213,7 @@ check_forbidden_characters() {
 }
 
 fix_glyphs() {
+  echo "[RUN] glyphfix"
   # Ensure that all glyphs are fixed in every text file that is committed by
   # running it through glyphfix, which is expected to be in $PATH. It normalizes
   # AI-generated text (curly quotes, em dashes, ...) to ASCII. Binary files are

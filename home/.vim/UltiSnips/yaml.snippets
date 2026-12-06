@@ -606,7 +606,7 @@ snippet daemonreload
 endsnippet
 
 snippet restart
-- name: restart $1
+- name: Restart $1
   ansible.builtin.systemd:
     name: ${1:service_name}
     state: ${2:restarted}
@@ -646,7 +646,7 @@ snippet command
 - name: Run $1
   ansible.builtin.command:
     argv:
-      - "${1:command}"
+      - ${1:command}
       - "${2:arg}"
 endsnippet
 
