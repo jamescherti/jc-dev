@@ -228,6 +228,12 @@ fix_glyphs() {
 
   local file numstat
   for file in "${MODIFIED_FILES[@]}"; do
+    base_name="${file##*/}"
+    if [[ "$base_name" == "README.md" ]]; then
+      echo "[SKIP] README file: $file"
+      continue
+    fi
+
     # Skip deleted files, symlinks, and non-regular files.
     if [[ ! -f "$file" || -L "$file" ]]; then
       echo "[SKIP] Not a regular file: $file"
