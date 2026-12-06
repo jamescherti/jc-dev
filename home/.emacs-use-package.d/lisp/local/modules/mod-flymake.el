@@ -168,7 +168,7 @@ environment for accurate linting."
 
 ;; (setq flymake-margin-indicators-string
 ;;       ;; (flymake-show-diagnostics-at-end-of-line 'short)
-;;       ;; Alternatives: », E, W, i, !, ?, ⚠️)
+;;       ;; Alternatives: ', E, W, i, !, ?, {U+26A0})
 ;;       `((error "!" compilation-error)
 ;;         (warning "?" compilation-warning)
 ;;         (note "i" compilation-info)))
