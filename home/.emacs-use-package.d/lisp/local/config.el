@@ -270,13 +270,13 @@
                                      ;; on modern architectures and can lead to
                                      ;; bugs that are difficult to debug.
                                      ;; According to Eli Zaretskii, an Emacs
-                                     ;; developer: “See bug#76180. This is in
+                                     ;; developer: 'See bug#76180. This is in
                                      ;; the context of the igc branch, where
                                      ;; omit-frame-pointer is particularly
                                      ;; troublesome, though it also causes
                                      ;; problems in other situations. For
                                      ;; further details, see etc/DEBUG in the
-                                     ;; Emacs source tree.”
+                                     ;; Emacs source tree.'
                                      ;; "-fno-omit-frame-pointer"
                                      ;;
                                      ;; These are .eln files, not Emacs C
