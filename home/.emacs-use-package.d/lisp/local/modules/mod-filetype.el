@@ -243,7 +243,7 @@ LANG is the tree-sitter language symbol to check for availability."
 
 ;;; Tree-sitter defaults
 
-;; ■ Warning (treesit): Cannot activate tree-sitter, because language grammar
+;; {U+25A0} Warning (treesit): Cannot activate tree-sitter, because language grammar
 ;; for yaml is unavailable (not-found): ...
 (with-eval-after-load 'warnings
   (add-to-list 'warning-suppress-types '(treesit))

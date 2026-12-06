@@ -78,8 +78,8 @@ org-display-remote-inline-images 'download
 
 ;; TODO lightemacs
 (setq org-entities-user
-      '(("flat"  "\\flat" nil "" "" "266D" "♭")
-        ("sharp" "\\sharp" nil "" "" "266F" "♯")))
+      '(("flat"  "\\flat" nil "" "" "266D" "\u266d")
+        ("sharp" "\\sharp" nil "" "" "266F" "\u266f")))
 
 (with-eval-after-load 'org-indent
   (setq org-indent-indentation-per-level 1))
@@ -622,10 +622,6 @@ any minor mode associated with the current `major-mode'."
   :commands org-ibullets-mode
   :hook (org-mode . org-ibullets-mode))
 
-;; :custom
-;; (org-ibullets-bullet-list '("●" "◉" "○" "♦" "▶" "♣" "♠"))
-
-
 ;;; Move subtree up and down while preserving the column position
 
 ;; TODO org patch
@@ -913,14 +909,6 @@ via `unwind-protect' even if the movement signals an error."
 ;; (setq org-agenda-compact-blocks t)
 
 ;; (setq org-agenda-block-separator ?-)
-;; (setq org-agenda-current-time-string
-;;       "◀── now ─────────────────────────────────────────────────")
-;;
-;; (setq org-agenda-time-grid
-;;       '((daily today require-timed)
-;;         (0900 01000 1100 1200 1300 1400 1500 1600 1700 1800)
-;;         "-"
-;;         "────────────────"))
 ;; (setq org-agenda-prefix-format '((agenda . "%5c %4e %?-12t %s")
 ;;                                  (todo   . " %4e %-12c")
 ;;                                  (tags   . " %-22c")
@@ -931,7 +919,6 @@ via `unwind-protect' even if the movement signals an error."
 ;;   ;; org-agenda-time-grid
 ;;   ;; '((daily today require-timed)
 ;;   ;;   (800 1000 1200 1400 1600 1800 2000)
-;;   ;;   " ┄┄┄┄┄ " "┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄")
 ;;
 ;;
 ;;   ;; (org-agenda-span 'week)
@@ -1087,53 +1074,6 @@ via `unwind-protect' even if the movement signals an error."
 ;;   ;; (define-key org-agenda-keymap (kbd "l") #'right-char)
 ;;   ;; (define-key org-agenda-keymap (kbd "C-f") #'scroll-up-command)
 ;;   ;; (define-key org-agenda-keymap (kbd "C-b") #'scroll-down-command)
-;;   )
-
-;;; DISABLED: org-modern
-
-;; (use-package org-modern
-;;   :defer t
-;;   :commands org-modern-mode
-;;   ;; :hook
-;;   ;; (org-mode . org-modern-mode)
-;;   ;; :config
-;;   ;; (setq
-;;   ;;  ;; Agenda styling
-;;   ;;  org-agenda-tags-column 0
-;;   ;;  org-agenda-block-separator ?─
-;;   ;;  org-agenda-time-grid
-;;   ;;  '((daily today require-timed)
-;;   ;;    (800 1000 1200 1400 1600 1800 2000)
-;;   ;;    " ┄┄┄┄┄ " "┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄")
-;;   ;;  org-agenda-current-time-string
-;;   ;;  "◀── now ─────────────────────────────────────────────────")
-;;
-;;   ;; (setq org-modern-block-name '("" . "")
-;;   ;;       ;; org-modern-list '((43 . "•")
-;;   ;;       ;;                   (45 . "-")
-;;   ;;       ;;                   (42 . "↪"))
-;;   ;;       ;; org-modern-radio-target    '("❰" t "❱")
-;;   ;;       ;; org-modern-internal-target '("↪ " t "")
-;;   ;;       ;; org-modern-todo t
-;;   ;;       ;; org-modern-tag t
-;;   ;;       ;; org-modern-timestamp t
-;;   ;;       ;; org-modern-statistics nil
-;;   ;;       ;; org-modern-progress nil
-;;   ;;       ;; org-modern-priority t
-;;   ;;       ;; org-modern-horizontal-rule "──────────"
-;;   ;;       ;; org-modern-hide-stars "·"
-;;   ;;       ;; org-modern-star ["⁖"]
-;;   ;;       ;; org-modern-keyword "‣"
-;;   ;;       ;; org-modern-todo-faces
-;;   ;;       ;; '(("[-]"  . +org-todo-active)
-;;   ;;       ;;   ("NEXT" . +org-todo-active)
-;;   ;;       ;;   ("STARTED" . +org-todo-active)
-;;   ;;       ;;   ("WAITING" . +org-todo-onhold)
-;;   ;;       ;;   ("CANCELED" . +org-archived)
-;;   ;;       ;;   ("PROJ" . +org-todo-project)
-;;   ;;       ;;   ("DONE"   . +org-todo-cancel))
-;;   ;;       )
-;;
 ;;   )
 
 ;;; Provide
