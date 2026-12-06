@@ -403,7 +403,7 @@ endif
 " On Unix-based systems, the Meta (Alt) key may not work in Vim. For example,
 " in insert mode, pressing Meta-A (Alt-A) may exit to normal mode, then
 " execute normal-mode commands. This can occur with non-GUI Vim under some
-" terminal emulators – those which generate escape sequences for
+" terminal emulators - those which generate escape sequences for
 " Meta-characters.
 " The actually generated escape-sequences are <Esc>a .. <Esc>z.
 function! FixMetaKeysTerminal() abort
