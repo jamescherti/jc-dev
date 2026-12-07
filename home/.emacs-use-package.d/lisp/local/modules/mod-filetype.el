@@ -635,7 +635,10 @@ invoking the original function ORIG-FUN with ARGS."
 
 (defun my-executable-make-buffer-file-executable-if-script-p ()
   "Make file executable if it is a script and has no execute permissions."
-  (when buffer-file-name
+  (when (and (buffer-file-name (buffer-base-buffer))
+             ;; Ignore dotfiles such as .bashrc or .profile
+             (not (string-prefix-p "."
+                                   (file-name-nondirectory buffer-file-name))))
     (executable-make-buffer-file-executable-if-script-p)))
 
 (add-hook 'bash-ts-mode-hook
