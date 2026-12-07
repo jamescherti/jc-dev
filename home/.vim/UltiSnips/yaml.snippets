@@ -113,7 +113,7 @@ snippet rclocal
       WantedBy=multi-user.target
 
 - name: systemd daemon-reload
-  systemd:
+  ansible.builtin.systemd:
     daemon_reload: true
   when: rc_local.changed
 
@@ -592,7 +592,7 @@ endsnippet
 
 snippet service
 - name: Enable/start the service $1
-  ansible.builtin.systemd:
+  ansible.builtin.service:
     name: ${1:service_name}
     state: ${2:started}
     enabled: ${3:true}
@@ -607,7 +607,7 @@ endsnippet
 
 snippet restart
 - name: Restart $1
-  ansible.builtin.systemd:
+  ansible.builtin.service:
     name: ${1:service_name}
     state: ${2:restarted}
 endsnippet
