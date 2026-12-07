@@ -2109,8 +2109,8 @@ ARGS are extra arguments forwarded to ORIG-FN."
 ;;
 ;; t=absolute
 ;; (setq-default display-line-numbers-type t) ; fast
-(setq-default display-line-numbers-type 'visual) ; visual is slow
-;; (setq-default display-line-numbers-type 'relative)
+;; (setq-default display-line-numbers-type 'visual) ; visual is slow
+(setq-default display-line-numbers-type 'relative)
 
 (setq
  ;; t is slow. Use nil.

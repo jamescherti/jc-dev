@@ -269,6 +269,22 @@ _bg_git_find_repos_wrapper() {
   fi
 }
 
+_git_ship_all_wrapper() {
+  local opts=()
+
+  if [[ $# -eq 0 ]]; then
+    opts+=("--print")
+  fi
+
+  _git_find_repos_wrapper \
+    "${opts[@]}" \
+    --exclude-dir ~/src/dev \
+    --if-exec "sh -c 'git-is-clean && git-is-pushed && ! git-is-default-branch && ! git-is-same-as-default'" \
+    -- git ship
+}
+
+alias git-shipall="_git_ship_all_wrapper"
+
 alias gm='_gm_wrapper'
 alias ga='_ga_wrapper'
 alias gls='git ls'
