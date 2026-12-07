@@ -257,8 +257,9 @@ def smart_install(path: os.PathLike) -> bool:
         ):
             return smart_install_vim(project_name)
 
-        if Path("tasks/main.yml").is_file() or Path("tasks/main.yaml").is_file():
-            return smart_install_ansible_role(project_name)
+        # False positives
+        # if Path("tasks/main.yml").is_file() or Path("tasks/main.yaml").is_file():
+        #     return smart_install_ansible_role(project_name)
 
         # 4: Emacs packages
         # ChangeLog.1 is the Emacs source code
