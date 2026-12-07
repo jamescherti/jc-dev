@@ -26,7 +26,7 @@
 # SOFTWARE.
 #
 
-set -euf -o pipefail
+set -eufo pipefail
 echo "[HOOK] pre-commit"
 
 AUTHORINFO=$(git var GIT_AUTHOR_IDENT)
@@ -213,6 +213,13 @@ check_non_ascii() {
 # }
 
 fix_glyphs() {
+  # Ignore forks
+  local src_dir="$HOME/src"
+  src_dir=$(readlink -m "$src_dir")
+
+  local forks_dir="$HOME/src/forks"
+  forks_dir=$(readlink -m "$forks_dir")
+
   # Ensure that all glyphs are fixed in every text file that is committed by
   # running it through glyphfix, which is expected to be in $PATH. It normalizes
   # AI-generated text (curly quotes, em dashes, ...) to ASCII. Binary files are
@@ -223,33 +230,45 @@ fix_glyphs() {
     exit 1
   fi
 
-  echo
-  echo "[CHECK] Fixing glyphs with: $glyphfix_bin"
+  # echo
+  # echo "[CHECK] Fixing glyphs with: $glyphfix_bin"
 
-  local file numstat
+  local file numstat file_resolved
   for file in "${MODIFIED_FILES[@]}"; do
+    file_resolved=$(readlink -m "$file")
+    if [[ "${file_resolved#"$src_dir"/}" != "$file_resolved" ]]; then
+      echo "[SKIP] glyphfix: Skipped because it is not" \
+        "inside $src_dir: $file_resolved"
+      return 0
+    fi
+
+    if [[ "${file_resolved#"$forks_dir"/}" != "$file_resolved" ]]; then
+      echo "[SKIP] glyphfix: Skipped because it is a fork: $file"
+      return 0
+    fi
+
     base_name=$(basename "$file")
     if [[ "$base_name" == "glyphfix" ]] \
       || [[ "$base_name" == "README.md" ]]; then
-      echo "[SKIP] README file: $file"
+      echo "[SKIP] glyphfix: README file: $file"
       continue
     fi
 
     # Skip deleted files, symlinks, and non-regular files.
     if [[ ! -f "$file" || -L "$file" ]]; then
-      echo "[SKIP] Not a regular file: $file"
+      echo "[SKIP] glyphfix: Not a regular file: $file"
       continue
     fi
 
     # Binary files show '-' in the numstat output.
     if ! numstat=$(git diff --cached --numstat "$AGAINST" -- "$file"); then
-      error "[ERROR] Could not inspect staged file: $file"
+      error "[ERROR] glyphfix: Could not inspect staged file: $file"
       exit 1
     fi
 
     # Avoid accidentally staging previously unstaged changes.
     if ! git diff --quiet -- "$file"; then
-      error "[ERROR] Unstaged changes detected: $file"
+      error "[ERROR] glyphfix: Unstaged changes detected: $file"
       exit 1
     fi
 
