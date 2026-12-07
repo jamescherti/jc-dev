@@ -37,8 +37,6 @@ IGNORED_PACKAGES: set[str] = {
     "nongnu-elpa",
     "straight.el",
     "benchmark-init-el",
-    "cond-let",
-    "transient",
 }
 
 PACKAGE_ALIASES: dict[str, str] = {

@@ -30,8 +30,8 @@
  ("markdown-mode" . "e2e2bc753b4330f85b6ea7e62cd0552e8ea47b76") ; newer than v2.8 | RSS RELEASE
  ("org" . "930cc9078be5eac066af448017466f51d814926a") ; release_9.8.12 | RSS RELEASE
  ("compat" . "90880f81419577e1d3f68424d2a3adf31e6d663e") ; Version 31.1.0.0 | RSS RELEASE
- ("cond-let" . "3b88187fe067d4ca3dec3ef8a329b0ce18bdb356")
- ("transient" . "0cacc84ff0c7df126e194666ff8b8a1e6082e796")
+ ("cond-let" . "09292a77001434f59ab55c775dec2b98cb18d028")
+ ("transient" . "08d85042ced662a73da813a143785f135f66a769")
  ("ghostel" . "2c13feaa31da8a55a0471210cd26414d7265ee1e") ; TODO RSS
 
  ;; Maintained

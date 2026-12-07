@@ -30,20 +30,20 @@
 
 ;;; Combobulate
 
-(use-package combobulate
-  :commands (combobulate
-             combobulate-mode
-             combobulate-drag-up
-             combobulate-drag-down
-             ;; combobulate-mark-node-dwim
-             combobulate-navigate-next
-             combobulate-navigate-previous)
-  :init
-  ;; (with-eval-after-load 'evil
-  ;;   (evil-define-key 'normal 'global (kbd "<leader>co") #'combobulate))
-  (eldoc-add-command-completions "combobulate-")
-  :config
-  (require 'combobulate-manipulation))
+;; (use-package combobulate
+;;   :commands (combobulate
+;;              combobulate-mode
+;;              combobulate-drag-up
+;;              combobulate-drag-down
+;;              ;; combobulate-mark-node-dwim
+;;              combobulate-navigate-next
+;;              combobulate-navigate-previous)
+;;   :init
+;;   ;; (with-eval-after-load 'evil
+;;   ;;   (evil-define-key 'normal 'global (kbd "<leader>co") #'combobulate))
+;;   (eldoc-add-command-completions "combobulate-")
+;;   :config
+;;   (require 'combobulate-manipulation))
 
 (defvar combobulate-mode)
 
