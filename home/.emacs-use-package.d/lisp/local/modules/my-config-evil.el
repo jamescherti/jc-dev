@@ -1,4 +1,4 @@
-;;; my-config-evil.el --- my config evil -*- lexical-binding: t -*-
+;;; my-config-evil.el --- My config evil -*- lexical-binding: t -*-
 
 ;; Author: James Cherti
 ;; URL: https://github.com/jamescherti/jc-dev
@@ -30,9 +30,9 @@
 
 (require 'evil)
 (require 'evil-collection)
+(require 'lightemacs)  ; lightemacs-save-window-start
 (require 'mod-cleanup)
 (require 'my-defun)
-(require 'lightemacs)  ; lightemacs-save-window-start
 (require 'cl-lib)
 (require 'seq)
 
@@ -335,8 +335,8 @@ _ARG is the ignored optional prefix argument from `evil-visual-highlight'."
           ;; Move backward until reaching visible text.
           ;; TODO kirigami?
           (vertical-motion 0)
-          (end-of-line)))
-    (move-to-column column))
+          (end-of-line))
+      (move-to-column column)))
 
   ;; (while (and (> (point) (point-min))
   ;;             (or (invisible-p (point))
@@ -941,23 +941,26 @@ guarantees that the new window is selected, as in Vim."
 Gathers files using `project-files' and prompts via `consult--read'."
   (interactive)
   (require 'consult)
-  (require 'project)
-  (let* ((project (project-current t))
-         (root (if project (project-root project) default-directory))
-         (files (when project (project-files project))))
-    (if files
-        (let* ((relative-files (mapcar
-                                (lambda (f)
-                                  (file-relative-name f root))
-                                files))
-               (selected (consult--read
-                          relative-files
-                          :prompt "Project file: "
-                          :sort t
-                          :category 'file)))
-          (when selected
-            (find-file (expand-file-name selected root))))
-      (user-error "No active project or files found"))))
+  (if (fboundp 'consult--read)
+      (progn
+        (require 'project)
+        (let* ((project (project-current t))
+               (root (if project (project-root project) default-directory))
+               (files (when project (project-files project))))
+          (if files
+              (let* ((relative-files (mapcar
+                                      (lambda (f)
+                                        (file-relative-name f root))
+                                      files))
+                     (selected (consult--read
+                                relative-files
+                                :prompt "Project file: "
+                                :sort t
+                                :category 'file)))
+                (when selected
+                  (find-file (expand-file-name selected root))))
+            (user-error "No active project or files found"))))
+    (error "Undefined: `consult--read'")))
 
 (defun my-consult-imenu ()
   "Call `consult-imenu'."
@@ -1313,7 +1316,7 @@ Candidates absent from the accessible source buffer follow."
 ;;-----------------------------
 (defun my-check-parens-no-jump (&optional no-error)
   "Check for unbalanced parentheses in the current buffer.
-This function scans the entire buffer for balanced parentheses. If an imbalance
+This function scans the entire buffer for balanced parentheses.  If an imbalance
 is found, it either triggers a user error or simply shows a message, depending
 on the optional argument NO-ERROR.
 If NO-ERROR is non-nil, it only displays a message about the unmatched
@@ -1409,7 +1412,7 @@ Otherwise, fallback to `markdown-do'."
 (defun le-evil--search-regexp (regex direction count)
   "Search for REGEX.
 Inspired from `evil-ex-start-word-search'.
-The search matches the COUNT occurrence of the word. The DIRECTION argument
+The search matches the COUNT occurrence of the word.  The DIRECTION argument
 should be either `forward' or `backward', determining the search direction."
   (setq evil-ex-search-count count
         evil-ex-search-direction direction
@@ -1980,7 +1983,7 @@ In `prog-mode', this configures flyspell to check only comments and strings."
 
 ;;; Do not display Search Failed in evil-ex
 (defun my-around-evil-ex-search-update-pattern-no-echo (fn &rest args)
-  "FN is the advised function. ARGS are the function arguments."
+  "FN is the advised function.  ARGS are the function arguments."
   (cl-letf (((symbol-function #'evil-ex-echo)
              (lambda (&rest _args) nil)))
     ;; Fixes:
@@ -2006,8 +2009,7 @@ In `prog-mode', this configures flyspell to check only comments and strings."
   ;; of triggering Emacs isearch, and prevents Evil from overriding this
   ;; behavior.
   (define-key term-raw-map (kbd "C-s") 'term-send-raw)
-  (evil-define-key 'insert term-raw-map (kbd "C-s") nil)
-  ) ;; unbind isearch
+  (evil-define-key 'insert term-raw-map (kbd "C-s") nil)) ;; unbind isearch
 
 (evil-define-key 'insert term-raw-map
   (kbd "C-V") 'term-paste
