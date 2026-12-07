@@ -228,8 +228,9 @@ fix_glyphs() {
 
   local file numstat
   for file in "${MODIFIED_FILES[@]}"; do
-    base_name="${file##*/}"
-    if [[ "$base_name" == "README.md" ]]; then
+    base_name=$(basename "$file")
+    if [[ "$base_name" == "glyphfix" ]] \
+      || [[ "$base_name" == "README.md" ]]; then
       echo "[SKIP] README file: $file"
       continue
     fi
