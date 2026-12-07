@@ -1937,8 +1937,8 @@ ARGS are extra arguments forwarded to ORIG-FN."
     (advice-add interprogram-cut-function :around
                 #'my/filter-clipboard-invisible)
   (setq interprogram-cut-function
-        (lambda (text &optional push)
-          (gui-select-text (my/strip-invisible-text text) push))))
+        (lambda (text)
+          (gui-select-text (my/strip-invisible-text text)))))
 
 ;; ;; Per mode
 ;; ;; Copy-paste without org-mode or markdown-mode formatting bleeding into other
@@ -2045,16 +2045,18 @@ ARGS are extra arguments forwarded to ORIG-FN."
   (ibuffer-switch-to-saved-filter-groups "default"))
 (add-hook 'ibuffer-mode-hook #'my-ibuffer-apply-default-groups)
 
+(declare-function ibuffer-update "ibuffer" (arg &optional silent))
+(declare-function ibuffer-switch-to-saved-filter-groups "ibuf-ext" (name))
+
+(defun my-ibuffer-collapse-default (name)
+  "Collapse the Default group after loading the saved layout NAME."
+  (when (equal name "default")
+    (add-to-list 'ibuffer-hidden-filter-groups "Default")
+    (ibuffer-update nil t)))
+
 (with-eval-after-load 'ibuffer
   ;; Close the [ Default ] fold
-  (defun my-ibuffer-collapse-default (name)
-    "Collapse the Default group after loading the saved layout NAME."
-    (when (equal name "default")
-      (add-to-list 'ibuffer-hidden-filter-groups "Default")
-      (ibuffer-update nil t)))
   (with-eval-after-load 'ibuf-ext
-    (advice-remove 'ibuffer-switch-to-saved-filter-groups
-                   #'my-ibuffer-collapse-other)
     (advice-add 'ibuffer-switch-to-saved-filter-groups :after
                 #'my-ibuffer-collapse-default))
 
