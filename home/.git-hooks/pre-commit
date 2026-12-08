@@ -33,6 +33,7 @@ when a .pre-commit-config.yaml is present.
 """
 
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -349,6 +350,11 @@ class PreCommitHook:
             log(f"[ERROR] glyphfix not found in {os.environ.get('PATH', '')}.")
             sys.exit(1)
 
+        trimw_bin = which("trimw")
+        if trimw_bin is None:
+            log(f"[ERROR] trimw not found in {os.environ.get('PATH', '')}.")
+            sys.exit(1)
+
         for file in self.modified_files:
             file_path = Path(file)
 
@@ -425,7 +431,25 @@ class PreCommitHook:
             #     log(f"[ERROR] trimw failed on: {file}")
             #     sys.exit(1)
 
-            log(f"[SUCCESS] trimw: {file}")
+            # log(f"[SUCCESS] trimw: {file}")
+
+            # trimw
+            with tempfile.NamedTemporaryFile() as tmp_file:
+                trimw_result = subprocess.run(
+                    [trimw_bin, file_path, "-o", tmp_file.name],
+                    check=False,
+                )
+
+                cmp_result = subprocess.run(
+                    ["cmp", "-s", file_path, tmp_file.name],
+                    check=False,
+                )
+
+                if trimw_result.returncode != 0:
+                    log(f"[ERROR] trimw failed on: {file}")
+                    sys.exit(1)
+
+                shutil.move(tmp_file.name, file_path)
 
             # Glyphfix
             with tempfile.NamedTemporaryFile() as tmp_file:
@@ -439,12 +463,18 @@ class PreCommitHook:
                     check=False,
                 )
 
-            if glyphfix_result.returncode != 0:
-                log(f"[ERROR] glyphfix failed on: {file}")
+                if glyphfix_result.returncode != 0:
+                    log(f"[ERROR] glyphfix failed on: {file}")
+                    sys.exit(1)
+
+                shutil.move(tmp_file.name, file_path)
+
+            if cmp_result.returncode != 0:
+                log(f"[IMPORTANT] glyphfix has changed: {file}")
                 sys.exit(1)
 
-            if cmp_result.returncode != 0 and cmp_result.returncode == 0:
-                log(f"[ERROR] cmp failed while checking: {file}")
+            if cmp_result.returncode != 0:
+                log(f"[IMPORTANT] trimw has changed: {file}")
                 sys.exit(1)
 
             # TODO remove
