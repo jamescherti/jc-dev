@@ -254,6 +254,7 @@ copy_unified_python_project() {
   local -a file_map=(
     "unified-python-dir-locals.el:.dir-locals.el"
     "unified-python-ruff.toml:.ruff.toml"
+    "unified-python-mypy.ini:.mypy.ini"
     "unified-python-gitignore:.gitignore"
     "unified-python-pylintrc:.pylintrc"
   )
