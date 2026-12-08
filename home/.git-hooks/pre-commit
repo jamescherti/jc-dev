@@ -239,11 +239,6 @@ class PreCommitHook:
             check=True,
             text=False,
         )
-        # TODO: Git filename decoding should use os.fsdecode() You correctly use
-        # NUL-delimited Git output, but still decode the entire output as UTF-8: Git
-        # filenames can contain bytes that are not valid UTF-8. Use os.fsdecode() on
-        # individual filename records instead. This provides filesystem-compatible
-        # decoding through Python's surrogateescape handling.
         records = result.stdout.split(b"\0")
         index = 0
         while index < len(records):
@@ -359,13 +354,6 @@ class PreCommitHook:
         for file in self.modified_files:
             file_path = Path(file)
 
-            # TODO: Check symlinks before resolving paths Currently, you resolve the
-            # path before checking whether it is a symlink:Consider a repository inside
-            # ~/src containing a staged symlink pointing outside ~/src. The resolved
-            # target will be outside the source directory, causing the entire
-            # fix_glyphs() function to return before processing the remaining files.
-            # Check whether the original path is a symlink before resolving it. Skip it
-            # with continue.
             if file_path.is_symlink():
                 log(f"[SKIP] glyphfix: Not a regular file: {file}")
                 continue
@@ -520,12 +508,6 @@ class PreCommitHook:
         Args:
             *args: Arguments forwarded to the pre-commit hook.
         """
-        # Short-circuit: only run if the config file exists.
-        # TODO: Git worktrees are not supported Your initialization requires .git to be
-        # a directory: In Git worktrees, .git is a file pointing to the actual Git
-        # directory. The script will reject those repositories. Consider relying on git
-        # rev-parse --show-toplevel to establish that the directory is a repository
-        # instead of requiring .git to be a directory.
         if self.install_hooks_gitroot is None:
             return
         if not (self.install_hooks_gitroot / ".pre-commit-config.yaml").is_file():
@@ -563,7 +545,7 @@ class PreCommitHook:
 
         here = Path(sys.argv[0]).parent.resolve()
 
-        hook_args = [
+        pre_commit_hook_args = [
             "hook-impl",
             "--config=.pre-commit-config.yaml",
             "--hook-type=pre-commit",
@@ -573,29 +555,15 @@ class PreCommitHook:
             *args,
         ]
 
-        if os.access(str(PYTHON_BIN), os.X_OK):
-            # Both paths are absolute (PYTHON_BIN is a constant, pre_commit_bin comes
-            # from shutil.which), so S606 is a false positive.
-            os.execv(  # noqa: S606
-                str(PYTHON_BIN),
-                [str(PYTHON_BIN), "-mpre_commit", *hook_args],
-            )
-        else:
-            os.execv(pre_commit_bin, [pre_commit_bin, *hook_args])  # noqa: S606
+        os.execv(pre_commit_bin, [pre_commit_bin, *pre_commit_hook_args])  # noqa: S606
 
 
-def main(hook_args: list[str]) -> None:
-    """Run the pre-commit hook checks.
-
-    Args:
-        hook_args: Arguments passed to the hook by Git.
-    """
+def init() -> PreCommitHook:
+    """Pre-flight checks and initialization."""
+    log("[HOOK] pre-commit")
     os.environ["GIT_TERMINAL_PROMPT"] = "0"
     os.environ["GIT_PAGER"] = "cat"
 
-    log("[HOOK] pre-commit")
-
-    # Pre-flight checks
     if PYTHON_BIN is None or not os.access(str(PYTHON_BIN), os.X_OK):
         log(f"Error: The {PYTHON_BIN} binary was not found.")
         sys.exit(1)
@@ -612,40 +580,60 @@ def main(hook_args: list[str]) -> None:
         log("You need to run init() before main()")
         sys.exit(1)
 
-    # Get the current branch name.
-    current_branch = run_git("branch", "--show-current").stdout.strip()
-
-    default_branch = ""
-    git_default_branch = which("git-default-branch")
-    if git_default_branch is not None:
-        result = subprocess.run(
-            [git_default_branch], check=False, capture_output=True, text=True
-        )
-        default_branch = result.stdout.strip()
-    else:
-        log(f"[ERROR] git-default-branch not found in {os.environ.get('PATH', '')}.")
-        sys.exit(1)
-
-    allow_direct_commits = os.environ.get("ALLOW_DIRECT_COMMITS", "0")
-    try:
-        allow_direct_commits_value = int(allow_direct_commits)
-    except ValueError:
-        allow_direct_commits_value = 0
-
-    # Check if the current branch is main or master.
-    if (
-        allow_direct_commits_value == 0
-        and default_branch != "develop"
-        and current_branch == default_branch
-    ):
-        log(
-            f"Error: Direct commits to the '{current_branch}' branch are "
-            "forbidden. Please use another branch.",
-        )
-        sys.exit(1)
+    prevent_commit_main_branch()
 
     # Update the list of files.
     hook.update_list_files()
+
+    return hook
+
+
+def get_default_git_branch() -> str:
+    """Return the default Git branch."""
+    git_default_branch = which("git-default-branch")
+
+    if git_default_branch is None:
+        log(f"[ERROR] git-default-branch not found in {os.environ.get('PATH', '')}.")
+        sys.exit(1)
+
+    result = subprocess.run(
+        [git_default_branch], check=False, capture_output=True, text=True
+    )
+
+    return result.stdout.strip()
+
+
+def prevent_commit_main_branch() -> None:
+    """Prevents commits to the main branch by checking the current branch name."""
+    # Direct commits
+    current_branch = run_git("branch", "--show-current").stdout.strip()
+    default_branch = get_default_git_branch()
+
+    try:
+        allow_direct_commits_value = int(os.environ.get("ALLOW_DIRECT_COMMITS", "0"))
+    except ValueError:
+        allow_direct_commits_value = 0
+    else:
+        # Check if the current branch is main or master.
+        if (
+            allow_direct_commits_value == 0
+            and default_branch != "develop"
+            and current_branch == default_branch
+        ):
+            log(
+                f"Error: Direct commits to the '{current_branch}' branch are "
+                "forbidden. Please use another branch.",
+            )
+            sys.exit(1)
+
+
+def main(hook_args: list[str]) -> None:
+    """Run the pre-commit hook checks.
+
+    Args:
+        hook_args: Arguments passed to the hook by Git.
+    """
+    hook = init()
 
     # Checks.
     hook.check_email_change()

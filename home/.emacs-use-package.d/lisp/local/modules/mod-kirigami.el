@@ -35,7 +35,7 @@
 
 (setq kirigami-enhance-outline-open t
       kirigami-enhance-outline-close-all t
-      kirigami-preserve-visual-position t)
+      kirigami-preserve-visual-position nil)
 
 ;; Important for kirigami jump to load
 ;; Copied/pasted from le-kirigami
