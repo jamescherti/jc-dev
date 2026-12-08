@@ -38,7 +38,7 @@ import sys
 import tempfile
 from dataclasses import dataclass, field
 from pathlib import Path
-from shutil import which
+from shutil import copyfile, which
 from typing import Literal, overload
 
 # The empty tree object, used as the diff base for the initial commit.
@@ -355,7 +355,7 @@ class PreCommitHook:
             )
 
             if cmp_result.returncode == 1:
-                file_path.write_bytes(Path(tmp_file.name).read_bytes())
+                copyfile(tmp_file.name, file_path)
                 log(f"[INFO] {formatter_bin} modified: {file_path}")
                 return True
 
