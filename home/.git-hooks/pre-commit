@@ -43,10 +43,10 @@ from shutil import which
 EMPTY_TREE = "4b825dc642cb6eb9a060e54bf8d69288fbee4904"
 
 # Python interpreter used to invoke the pre-commit framework.
-PYTHON_BIN = which("python3")
+PYTHON_BIN = sys.executable
 
 # Separator lines used in error messages.
-RULE_68 = "-" * 68
+FULL_LINE = "-" * 68
 
 
 def log(*args, **kwargs) -> None:  # noqa: ANN002, ANN003
@@ -125,9 +125,9 @@ class PreCommitHook:
             )
             log("")
             log("Please put your firstname and lastname with this command:")
-            log(RULE_68)
+            log(FULL_LINE)
             log("    git config --global user.name 'Firstname Lastname'")
-            log(RULE_68)
+            log(FULL_LINE)
             log("")
             sys.exit(1)
 
@@ -290,7 +290,7 @@ class PreCommitHook:
             remaining = bytes(b for b in result.stdout if b not in printable)
 
             if remaining:
-                log(RULE_68)
+                log(FULL_LINE)
                 log("[ERROR] Attempt to add a non-ASCII file name:")
                 sys.stdout.buffer.write(result.stdout)
                 sys.stdout.buffer.flush()
@@ -304,7 +304,7 @@ class PreCommitHook:
                 log("        to an valid ASCII name with:")
                 log("        git mv nonasciifile validfilename")
                 log()
-                log(RULE_68)
+                log(FULL_LINE)
                 sys.exit(1)
 
     def fix_glyphs(self) -> None:
@@ -547,7 +547,7 @@ def main(hook_args: list[str]) -> None:
     log("[HOOK] pre-commit")
 
     # Pre-flight checks
-    if PYTHON_BIN is None:
+    if PYTHON_BIN is None or not os.access(str(PYTHON_BIN), os.X_OK):
         log(f"Error: The {PYTHON_BIN} binary was not found.")
         sys.exit(1)
 
