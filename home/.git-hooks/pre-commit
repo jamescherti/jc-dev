@@ -33,7 +33,6 @@ when a .pre-commit-config.yaml is present.
 """
 
 import os
-import shutil
 import subprocess
 import sys
 import tempfile
@@ -326,6 +325,46 @@ class PreCommitHook:
                 log(FULL_LINE)
                 sys.exit(1)
 
+    @staticmethod
+    def run_formatter(
+        formatter_bin: str,
+        file_path: Path,
+    ) -> bool:
+        """Run a formatter and report whether it modified the file.
+
+        Args:
+            formatter_bin: Path to the formatter executable.
+            file_path: File to process.
+
+        Returns:
+            True if the file was modified, otherwise False.
+        """
+        with tempfile.NamedTemporaryFile() as tmp_file:
+            result = subprocess.run(
+                [formatter_bin, str(file_path), "-o", tmp_file.name],
+                check=False,
+            )
+
+            if result.returncode != 0:
+                log(f"[ERROR] {formatter_bin} failed on: {file_path}")
+                sys.exit(1)
+
+            cmp_result = subprocess.run(
+                ["cmp", "-s", str(file_path), tmp_file.name],
+                check=False,
+            )
+
+            if cmp_result.returncode == 1:
+                file_path.write_bytes(Path(tmp_file.name).read_bytes())
+                log(f"[INFO] {formatter_bin} modified: {file_path}")
+                return True
+
+            if cmp_result.returncode != 0:
+                log(f"[ERROR] cmp failed while checking: {file_path}")
+                sys.exit(1)
+
+        return False
+
     def fix_glyphs(self) -> None:
         """Normalize glyphs in every staged text file using glyphfix.
 
@@ -434,47 +473,13 @@ class PreCommitHook:
             # log(f"[SUCCESS] trimw: {file}")
 
             # trimw
-            with tempfile.NamedTemporaryFile() as tmp_file:
-                trimw_result = subprocess.run(
-                    [trimw_bin, file_path, "-o", tmp_file.name],
-                    check=False,
-                )
+            please_stage = False
+            please_stage |= self.run_formatter("trimw", file_path)
+            please_stage |= self.run_formatter("glyphfix", file_path)
 
-                cmp_result = subprocess.run(
-                    ["cmp", "-s", file_path, tmp_file.name],
-                    check=False,
-                )
-
-                if trimw_result.returncode != 0:
-                    log(f"[ERROR] trimw failed on: {file}")
-                    sys.exit(1)
-
-                shutil.move(tmp_file.name, file_path)
-
-            # Glyphfix
-            with tempfile.NamedTemporaryFile() as tmp_file:
-                glyphfix_result = subprocess.run(
-                    [glyphfix_bin, file_path, "-o", tmp_file.name],
-                    check=False,
-                )
-
-                cmp_result = subprocess.run(
-                    ["cmp", "-s", file_path, tmp_file.name],
-                    check=False,
-                )
-
-                if glyphfix_result.returncode != 0:
-                    log(f"[ERROR] glyphfix failed on: {file}")
-                    sys.exit(1)
-
-                shutil.move(tmp_file.name, file_path)
-
-            if cmp_result.returncode != 0:
-                log(f"[IMPORTANT] glyphfix has changed: {file}")
-                sys.exit(1)
-
-            if cmp_result.returncode != 0:
-                log(f"[IMPORTANT] trimw has changed: {file}")
+            if please_stage:
+                log(f"[ERROR] File modified: {file}")
+                log("Please stage the updated file and run the commit again.")
                 sys.exit(1)
 
             # TODO remove
