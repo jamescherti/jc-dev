@@ -30,6 +30,8 @@
 Validates the author identity, GPG configuration, and staged file names,
 normalizes glyphs in text files, and delegates to the pre-commit framework
 when a .pre-commit-config.yaml is present.
+
+Uses pygit2 when available and falls back to the Git executable otherwise.
 """
 
 import os
@@ -38,7 +40,13 @@ import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 from shutil import which
-from typing import Literal, overload
+from typing import Any, Literal, overload
+
+try:
+    import pygit2
+except (ImportError, OSError):
+    pygit2 = None
+
 
 # The empty tree object, used as the diff base for the initial commit.
 EMPTY_TREE = "4b825dc642cb6eb9a060e54bf8d69288fbee4904"
@@ -47,7 +55,7 @@ EMPTY_TREE = "4b825dc642cb6eb9a060e54bf8d69288fbee4904"
 FULL_LINE = "-" * 68
 
 
-def log(*args, **kwargs) -> None:  # noqa: ANN002, ANN003
+def log(*args: Any, **kwargs: Any) -> None:
     """Print one or more messages to standard error."""
     print(*args, **kwargs, file=sys.stderr)
 
@@ -98,10 +106,349 @@ def run_git(
     )
 
 
+@dataclass(frozen=True, slots=True)
+class StagedChange:
+    """Represent one staged file change."""
+
+    status: str
+    path: str
+    raw_path: bytes
+    is_binary: bool | None = None
+
+
+class GitBackend:
+    """Provide Git operations using pygit2 or the Git executable."""
+
+    def __init__(self) -> None:
+        self.repo: Any | None = None
+        self.repo_root: Path | None = None
+        self._staged_changes: list[StagedChange] | None = None
+
+    @property
+    def using_pygit2(self) -> bool:
+        """Return whether pygit2 is being used."""
+        return self.repo is not None
+
+    def discover(self) -> None:
+        """Discover and open the current Git repository.
+
+        Uses pygit2 when available. Falls back to Git when pygit2 cannot
+        open the repository.
+
+        Raises:
+            subprocess.CalledProcessError: If Git cannot locate the repository.
+        """
+        if pygit2 is not None:
+            try:
+                repository_path = pygit2.discover_repository(str(Path.cwd()))
+
+                if repository_path:
+                    repo = pygit2.Repository(repository_path)
+
+                    if repo.workdir:
+                        self.repo = repo
+                        self.repo_root = Path(repo.workdir).resolve()
+                        return
+
+            except (pygit2.GitError, OSError) as exc:
+                log(
+                    "[WARNING] pygit2 could not open the repository. "
+                    f"Falling back to Git: {exc}"
+                )
+
+        # Git CLI fallback.
+        result = run_git(
+            "rev-parse",
+            "--show-toplevel",
+            check=True,
+        )
+        self.repo_root = Path(result.stdout.rstrip("\n")).resolve()
+
+    def load_config(self) -> dict[str, str]:
+        """Load the effective Git configuration."""
+        config: dict[str, str] = {}
+
+        if self.repo is not None:
+            for entry in self.repo.config:
+                if entry.value is not None:
+                    config[entry.name.lower()] = entry.value
+
+            return config
+
+        # Git CLI fallback.
+        result = run_git("config", "--list", check=False)
+
+        for line in result.stdout.splitlines():
+            if "=" not in line:
+                continue
+
+            key, value = line.split("=", 1)
+            config[key.lower()] = value
+
+        return config
+
+    def has_head(self) -> bool:
+        """Return whether the repository has a valid HEAD commit."""
+        if self.repo is not None:
+            return not self.repo.head_is_unborn
+
+        # Git CLI fallback.
+        return (
+            run_git(
+                "rev-parse",
+                "--verify",
+                "HEAD",
+                check=False,
+            ).returncode
+            == 0
+        )
+
+    def current_branch(self) -> str:
+        """Return the current branch name or an empty string when detached."""
+        if self.repo is not None:
+            if self.repo.head_is_detached:
+                return ""
+
+            return self.repo.head.shorthand
+
+        # Git CLI fallback.
+        result = run_git("branch", "--show-current")
+        return result.stdout.rstrip("\n")
+
+    def author_identity(self, config: dict[str, str]) -> str:
+        """Return the author identity for informational output."""
+        if self.repo is None:
+            result = run_git("var", "GIT_AUTHOR_IDENT")
+            return result.stdout.rstrip("\n")
+
+        name = os.environ.get("GIT_AUTHOR_NAME") or config.get("user.name", "")
+        email = (
+            os.environ.get("GIT_AUTHOR_EMAIL")
+            or config.get("user.email", "")
+            or os.environ.get("EMAIL", "")
+        )
+
+        return f"{name} <{email}>"
+
+    def _get_pygit2_staged_changes(self) -> list[StagedChange]:
+        """Retrieve staged changes using pygit2."""
+        if self.repo is None or pygit2 is None:
+            return []
+
+        index = self.repo.index
+        index.read()
+
+        if self.repo.head_is_unborn:
+            # Initial commit: compare the index against an empty tree.
+            empty_tree_id = self.repo.TreeBuilder().write()
+            base_tree = self.repo[empty_tree_id]
+        else:
+            head_commit = self.repo.revparse_single("HEAD").peel(pygit2.Commit)
+            base_tree = head_commit.tree
+
+        diff = index.diff_to_tree(base_tree)
+        diff.find_similar()
+
+        changes: list[StagedChange] = []
+
+        for delta in diff:
+            status = delta.status_char()
+
+            if status == "D":
+                diff_file = delta.old_file
+            else:
+                diff_file = delta.new_file
+
+            raw_path = diff_file.raw_path
+            if isinstance(raw_path, str):
+                raw_path = os.fsencode(raw_path)
+
+            binary = delta.is_binary
+
+            # The object is available for staged additions and modifications.
+            if binary is None and status != "D":
+                blob = self.repo.get(delta.new_file.id)
+                if blob is not None:
+                    binary = getattr(blob, "is_binary", None)
+
+            changes.append(
+                StagedChange(
+                    status=status,
+                    path=os.fsdecode(raw_path),
+                    raw_path=raw_path,
+                    is_binary=binary,
+                )
+            )
+
+        return changes
+
+    def _get_git_staged_changes(self, against: str) -> list[StagedChange]:
+        """Retrieve staged changes using the Git executable."""
+        result = run_git(
+            "diff-index",
+            "--cached",
+            "--name-status",
+            "-z",
+            against,
+            check=True,
+            text=False,
+        )
+
+        records = result.stdout.split(b"\0")
+        changes: list[StagedChange] = []
+        index = 0
+
+        while index < len(records):
+            status_bytes = records[index]
+            index += 1
+
+            if not status_bytes:
+                continue
+
+            status = status_bytes.decode("ascii")
+
+            if status[0] in ("R", "C"):
+                # Rename or copy: only track the destination name.
+                if index + 1 >= len(records):
+                    break
+
+                index += 1  # Skip the original name.
+                raw_path = records[index]
+                index += 1
+            else:
+                if index >= len(records):
+                    break
+
+                raw_path = records[index]
+                index += 1
+
+            changes.append(
+                StagedChange(
+                    status=status[0],
+                    path=os.fsdecode(raw_path),
+                    raw_path=raw_path,
+                )
+            )
+
+        return changes
+
+    def staged_changes(self, against: str) -> list[StagedChange]:
+        """Return staged changes using the selected Git backend."""
+        if self._staged_changes is None:
+            if self.repo is not None:
+                self._staged_changes = self._get_pygit2_staged_changes()
+            else:
+                self._staged_changes = self._get_git_staged_changes(against)
+
+        return self._staged_changes
+
+    def added_paths(self, against: str) -> list[bytes]:
+        """Return raw filenames of staged additions."""
+        return [
+            change.raw_path
+            for change in self.staged_changes(against)
+            if change.status == "A"
+        ]
+
+    def is_binary(self, file: str, against: str) -> bool:
+        """Determine whether a staged file is binary."""
+        for change in self.staged_changes(against):
+            if change.path != file:
+                continue
+
+            if change.is_binary is not None:
+                return change.is_binary
+
+            break
+
+        if self.repo is not None:
+            return False
+
+        # Git CLI fallback.
+        result = run_git(
+            "diff",
+            "--cached",
+            "--numstat",
+            against,
+            "--",
+            f":(literal){file}",
+        )
+
+        fields = result.stdout.split("\t", maxsplit=2)
+
+        return len(fields) >= 2 and fields[0] == "-" and fields[1] == "-"
+
+    def has_unstaged_changes(self, file: str) -> bool:
+        """Return whether a file has modifications not present in the index."""
+        if self.repo is not None and pygit2 is not None:
+            status = self.repo.status_file(file)
+            file_status = pygit2.enums.FileStatus
+
+            working_tree_changes = (
+                file_status.WT_NEW
+                | file_status.WT_MODIFIED
+                | file_status.WT_DELETED
+                | file_status.WT_TYPECHANGE
+                | file_status.WT_RENAMED
+                | file_status.WT_UNREADABLE
+            )
+
+            return bool(status & working_tree_changes)
+
+        # Git CLI fallback.
+        result = run_git(
+            "diff",
+            "--quiet",
+            "--",
+            f":(literal){file}",
+            check=False,
+            optional_locks=False,
+        )
+
+        return result.returncode != 0
+
+    def has_changes(self, file: str) -> bool:
+        """Return whether a file has staged or unstaged changes."""
+        if self.repo is not None and pygit2 is not None:
+            status = self.repo.status_file(file)
+            return status != pygit2.enums.FileStatus.CURRENT
+
+        # Git CLI fallback.
+        result = run_git(
+            "status",
+            "--porcelain",
+            "--",
+            file,
+            optional_locks=False,
+        )
+
+        return bool(result.stdout)
+
+    def stage_file(self, file: str) -> None:
+        """Stage a working-tree file."""
+        if self.repo is not None:
+            index = self.repo.index
+            index.read()
+            index.add(file)
+            index.write()
+        else:
+            # Git CLI fallback.
+            run_git(
+                "add",
+                "--",
+                f":(literal){file}",
+                check=True,
+            )
+
+        # The index has changed. Invalidate the cached diff.
+        self._staged_changes = None
+
+
 @dataclass(slots=True)
 class PreCommitHook:
     """State and operations for the pre-commit hook."""
 
+    git: GitBackend = field(default_factory=GitBackend)
     git_config: dict[str, str] = field(default_factory=dict)
     modified_files: list[str] = field(default_factory=list)
     deleted_files: list[str] = field(default_factory=list)
@@ -109,27 +456,21 @@ class PreCommitHook:
     install_hooks_gitroot: Path | None = None
     init_success: bool = False
 
-    def load_git_config(self) -> None:
-        """Populate git_config from git config --list.
-
-        Keys are lowercased; values are stored verbatim.
-        """
-        result = run_git("config", "--list", check=False)
-        for line in result.stdout.splitlines():
-            if "=" not in line:
-                continue
-
-            key, value = line.split("=", 1)
-            self.git_config[key.lower()] = value
-
     def init(self) -> None:
-        """Validate the author name and determine the diff base and root.
+        """Validate the author name and initialize the Git repository.
 
         Raises:
-            SystemExit: If the author name is missing a space or the hook is
-                not inside a Git repository.
+            SystemExit: If the Git username is invalid.
         """
-        self.load_git_config()
+        self.git.discover()
+        self.install_hooks_gitroot = self.git.repo_root
+
+        log(
+            "[INFO] Git backend:",
+            "pygit2" if self.git.using_pygit2 else "Git CLI",
+        )
+
+        self.git_config = self.git.load_config()
 
         git_username = self.git_config.get("user.name", "").strip()
         if " " not in git_username:
@@ -145,26 +486,7 @@ class PreCommitHook:
             log("")
             sys.exit(1)
 
-        if run_git("rev-parse", "--verify", "HEAD", check=False).returncode == 0:
-            self.against = "HEAD"
-        else:
-            # Initial commit: diff against an empty tree object.
-            self.against = EMPTY_TREE
-
-        # Use INSTALL_HOOKS_GITROOT to update the symbolic links (from absolute to
-        # relative: it is better for people who move their directory locally).
-        if Path(".git").exists():
-            self.install_hooks_gitroot = Path.cwd()
-        else:
-            toplevel = run_git("rev-parse", "--show-toplevel", check=True)
-            self.install_hooks_gitroot = Path(toplevel.stdout.rstrip("\n"))
-            if not (self.install_hooks_gitroot / ".git").exists():
-                log(
-                    f"Error: the script {__file__} is not in a GIT "
-                    f"directory: {Path.cwd()}"
-                )
-                sys.exit(1)
-            os.chdir(self.install_hooks_gitroot)
+        self.against = "HEAD" if self.git.has_head() else EMPTY_TREE
 
         self.init_success = True
 
@@ -222,55 +544,16 @@ class PreCommitHook:
         Added, copied, modified, and renamed files are tracked in
         modified_files (skipped if they no longer exist on disk). Deleted
         files are tracked in deleted_files.
-
-        The diff is parsed as NUL-delimited records (--name-status -z) so that
-        file names containing newlines or tabs are handled safely, and renamed
-        or copied files contribute only their destination name.
         """
-        result = run_git(
-            "diff-index",
-            "--cached",
-            "--name-status",
-            "-z",
-            self.against,
-            check=True,
-            text=False,
-        )
-        records = result.stdout.split(b"\0")
-        index = 0
-        while index < len(records):
-            status_bytes = records[index]
-            index += 1
-
-            if not status_bytes:
-                continue
-
-            status = status_bytes.decode("ascii")
-
-            if status[0] in ("R", "C"):
-                # Rename or copy: the original name is followed by the
-                # destination name; only the destination is tracked.
-                if index + 1 >= len(records):
-                    break
-
-                index += 1  # skip the original name
-                file = os.fsdecode(records[index])
-                index += 1
-            else:
-                if index >= len(records):
-                    break
-
-                file = os.fsdecode(records[index])
-                index += 1
-
-            if status.startswith("D"):
-                self.deleted_files.append(file)
-            elif status[0] in ("A", "C", "M", "R"):
-                if not Path(file).exists():
-                    log(f"[IGNORED] {file}")
+        for change in self.git.staged_changes(self.against):
+            if change.status == "D":
+                self.deleted_files.append(change.path)
+            elif change.status in ("A", "C", "M", "R"):
+                if not Path(change.path).exists():
+                    log(f"[IGNORED] {change.path}")
                     continue
 
-                self.modified_files.append(file)
+                self.modified_files.append(change.path)
 
     def check_non_ascii(self) -> None:
         """Reject staged file names that contain non-ASCII characters.
@@ -286,43 +569,35 @@ class PreCommitHook:
         # allownonascii = git config --bool hooks.allownonascii
         allownonascii = False
 
-        if not allownonascii:
-            result = subprocess.run(
-                [
-                    "git",
-                    "diff",
-                    "--cached",
-                    "--name-only",
-                    "--diff-filter=A",
-                    "-z",
-                    self.against,
-                ],
-                stdout=subprocess.PIPE,
-                check=True,
-            )
+        if allownonascii:
+            return
 
-            # Remove printable ASCII (0x20-0x7E) and NUL, like
-            # tr -d '[ -~]\0'. Any remaining bytes are non-ASCII.
-            printable = set(range(0x20, 0x7F)) | {0x00}
-            remaining = bytes(byte for byte in result.stdout if byte not in printable)
+        added_paths = self.git.added_paths(self.against)
 
-            if remaining:
-                log(FULL_LINE)
-                log("[ERROR] Attempt to add a non-ASCII file name:")
-                sys.stdout.buffer.write(result.stdout)
-                sys.stdout.buffer.flush()
-                log()
-                log()
-                log("[ERROR] non-ASCII file names can cause problems because we work ")
-                log("        with people who use different operating systems. To be ")
-                log(
-                    "        portable, would you please rename the non-ASCII file name "
-                )
-                log("        to an valid ASCII name with:")
-                log("        git mv nonasciifile validfilename")
-                log()
-                log(FULL_LINE)
-                sys.exit(1)
+        # Remove printable ASCII (0x20-0x7E) and NUL, like
+        # tr -d '[ -~]\0'. Any remaining bytes are non-ASCII.
+        printable = set(range(0x20, 0x7F)) | {0x00}
+        remaining = any(byte not in printable for path in added_paths for byte in path)
+
+        if not remaining:
+            return
+
+        log(FULL_LINE)
+        log("[ERROR] Attempt to add a non-ASCII file name:")
+
+        sys.stdout.buffer.write(b"".join(path + b"\0" for path in added_paths))
+        sys.stdout.buffer.flush()
+
+        log()
+        log()
+        log("[ERROR] non-ASCII file names can cause problems because we work ")
+        log("        with people who use different operating systems. To be ")
+        log("        portable, would you please rename the non-ASCII file name ")
+        log("        to an valid ASCII name with:")
+        log("        git mv nonasciifile validfilename")
+        log()
+        log(FULL_LINE)
+        sys.exit(1)
 
     def fix_glyphs(self) -> None:
         """Normalize glyphs in every staged text file using glyphfix.
@@ -378,39 +653,13 @@ class PreCommitHook:
                 log(f"[SKIP] glyphfix: Not a regular file: {file}")
                 continue
 
-            # Binary files show '-' in the numstat output.
-            numstat_result = run_git(
-                "diff",
-                "--cached",
-                "--numstat",
-                self.against,
-                "--",
-                f":(literal){file}",
-            )
-            numstat_line = numstat_result.stdout.strip()
-
-            if numstat_line:
-                numstat_fields = numstat_line.split("\t")
-                if (
-                    len(numstat_fields) >= 2
-                    and numstat_fields[0] == "-"
-                    and numstat_fields[1] == "-"
-                ):
-                    log(f"[SKIP] glyphfix: Binary file: {file}")
-                    continue
+            # Binary files are left untouched.
+            if self.git.is_binary(file, self.against):
+                log(f"[SKIP] glyphfix: Binary file: {file}")
+                continue
 
             # Avoid accidentally staging previously unstaged changes.
-            if (
-                run_git(
-                    "diff",
-                    "--quiet",
-                    "--",
-                    f":(literal){file}",
-                    check=False,
-                    optional_locks=False,
-                ).returncode
-                != 0
-            ):
+            if self.git.has_unstaged_changes(file):
                 log(f"[ERROR] glyphfix: Unstaged changes detected: {file}")
                 sys.exit(1)
 
@@ -436,13 +685,7 @@ class PreCommitHook:
                 log(f"[ERROR] glyphfix failed on: {file}")
                 sys.exit(1)
 
-            run_git(
-                "add",
-                "--",
-                f":(literal){file}",
-                check=True,
-            )
-
+            self.git.stage_file(file)
             log(f"[GLYPHS FIXED] {file}")
 
     def check_arch_linux(self) -> None:
@@ -471,15 +714,7 @@ class PreCommitHook:
                     check=True,
                 )
 
-            srcinfo_status = run_git(
-                "status",
-                "--porcelain",
-                ".SRCINFO",
-                optional_locks=False,
-            )
-
-            status = srcinfo_status.stdout
-            if any(char != " " for char in status[:2]):
+            if self.git.has_changes(".SRCINFO"):
                 subprocess.run(
                     ["makepkg", "--verifysource", "-f"],
                     check=True,
@@ -553,29 +788,10 @@ class PreCommitHook:
             *args,
         ]
 
-        os.execv(pre_commit_bin, [pre_commit_bin, *pre_commit_hook_args])  # noqa: S606
-
-
-def init() -> PreCommitHook:
-    """Pre-flight checks and initialization."""
-    log("[HOOK] pre-commit")
-    os.environ["GIT_TERMINAL_PROMPT"] = "0"
-    os.environ["GIT_PAGER"] = "cat"
-
-    # Initialize PreCommitHook
-    hook = PreCommitHook()
-    log("[INFO] client side pre-commit hook started")
-    hook.init()
-    if not hook.init_success:
-        log("You need to run init() before main()")
-        sys.exit(1)
-
-    prevent_commit_main_branch()
-
-    # Update the list of files.
-    hook.update_list_files()
-
-    return hook
+        os.execv(  # noqa: S606
+            pre_commit_bin,
+            [pre_commit_bin, *pre_commit_hook_args],
+        )
 
 
 def get_default_git_branch() -> str:
@@ -601,13 +817,13 @@ def get_default_git_branch() -> str:
     return default_branch
 
 
-def prevent_commit_main_branch() -> None:
-    """Prevent commits directly to the default branch."""
-    current_branch = run_git(
-        "branch",
-        "--show-current",
-    ).stdout.strip()
+def prevent_commit_main_branch(git: GitBackend) -> None:
+    """Prevent commits directly to the default branch.
 
+    Args:
+        git: The initialized Git backend.
+    """
+    current_branch = git.current_branch()
     default_branch = get_default_git_branch()
 
     try:
@@ -627,6 +843,28 @@ def prevent_commit_main_branch() -> None:
         sys.exit(1)
 
 
+def init() -> PreCommitHook:
+    """Perform pre-flight checks and initialize the hook."""
+    log("[HOOK] pre-commit")
+    os.environ["GIT_TERMINAL_PROMPT"] = "0"
+    os.environ["GIT_PAGER"] = "cat"
+
+    hook = PreCommitHook()
+    log("[INFO] client side pre-commit hook started")
+    hook.init()
+
+    if not hook.init_success:
+        log("You need to run init() before main()")
+        sys.exit(1)
+
+    prevent_commit_main_branch(hook.git)
+
+    # Update the list of files.
+    hook.update_list_files()
+
+    return hook
+
+
 def main(hook_args: list[str]) -> None:
     """Run the pre-commit hook checks.
 
@@ -636,7 +874,7 @@ def main(hook_args: list[str]) -> None:
     hook = init()
 
     # Author
-    authorinfo = run_git("var", "GIT_AUTHOR_IDENT").stdout.strip()
+    authorinfo = hook.git.author_identity(hook.git_config)
     log("[INFO] Author:", authorinfo)
 
     # Checks.
@@ -660,5 +898,8 @@ if __name__ == "__main__":
         log(f"Error: command failed with status {err.returncode}: {err.cmd}")
         sys.exit(err.returncode)
     except OSError as err:
+        log(f"Error: {err}")
+        sys.exit(1)
+    except RuntimeError as err:
         log(f"Error: {err}")
         sys.exit(1)
