@@ -55,35 +55,22 @@ def error(*messages: str) -> None:
     print(*messages, file=sys.stderr)
 
 
-def run_git(*args: str, check: bool = False) -> subprocess.CompletedProcess:
+def run_git(*args: str, check: bool = True) -> subprocess.CompletedProcess:
     """Run a git command and return the completed process.
+
+    Standard error is inherited from the parent process so that git
+    diagnostics are shown live instead of being captured and hidden.
 
     Args:
         *args: Arguments passed to git.
-        check: Raise CalledProcessError on a non-zero exit status.
+        check: Raise CalledProcessError on a non-zero exit status. Defaults to
+            True; pass check=False for commands where a non-zero exit status
+            is expected.
 
     Returns:
         The completed process.
     """
-    # TODO Your Git helpers still use capture_output=True. This captures stderr without
-    # displaying it. Your exception handler also does not print the captured stderr,
-    # making Git failures harder to troubleshoot. I recommend inheriting stderr by
-    # default and using check=True for commands that must succeed. Explicitly use
-    # check=False for commands where nonzero exit statuses are expected.
-    return subprocess.run(["git", *args], capture_output=True, check=check)
-
-
-# TODO remove run_git_bytes and use run_git instead
-def run_git_bytes(*args: str) -> subprocess.CompletedProcess:
-    """Run a git command and return the completed process with raw bytes.
-
-    Args:
-        *args: Arguments passed to git.
-
-    Returns:
-        The completed process with binary stdout.
-    """
-    return subprocess.run(["git", *args], check=False, capture_output=True)
+    return subprocess.run(["git", *args], stdout=subprocess.PIPE, check=check)
 
 
 @dataclass(slots=True)
@@ -102,7 +89,7 @@ class PreCommitHook:
 
         Keys are lowercased; values are stored verbatim.
         """
-        result = run_git("config", "--list")
+        result = run_git("config", "--list", check=False)
         for line in result.stdout.decode().splitlines():
             if "=" not in line:
                 continue
@@ -132,7 +119,7 @@ class PreCommitHook:
             print()
             sys.exit(1)
 
-        if run_git("rev-parse", "--verify", "HEAD").returncode == 0:
+        if run_git("rev-parse", "--verify", "HEAD", check=False).returncode == 0:
             self.against = "HEAD"
         else:
             # Initial commit: diff against an empty tree object.
@@ -208,16 +195,34 @@ class PreCommitHook:
         Added, copied, modified, and renamed files are tracked in
         modified_files (skipped if they no longer exist on disk). Deleted
         files are tracked in deleted_files.
+
+        The diff is parsed as NUL-delimited records (--name-status -z) so that
+        file names containing newlines or tabs are handled safely, and renamed
+        or copied files contribute only their destination name.
         """
-        # TODO This does not safely handle filenames containing newlines or tabs. It also
-        # mishandles renamed and copied files because Git reports both the original and
-        # destination filenames. Use --name-status -z and parse the NUL-delimited
-        # records.
-        result = run_git("diff-index", "--cached", "--name-status", self.against)
-        for line in result.stdout.decode().splitlines():
-            if "\t" not in line:
+        result = run_git(
+            "diff-index", "--cached", "--name-status", "-z", self.against, check=False
+        )
+        records = result.stdout.decode().split("\0")
+        index = 0
+        while index < len(records):
+            status = records[index]
+            index += 1
+            if not status:
                 continue
-            status, file = line.split("\t", 1)
+            if status[0] in ("R", "C"):
+                # Rename or copy: the original name is followed by the
+                # destination name; only the destination is tracked.
+                if index + 1 >= len(records):
+                    break
+                index += 1  # skip the original name
+                file = records[index]
+                index += 1
+            else:
+                if index >= len(records):
+                    break
+                file = records[index]
+                index += 1
             if status.startswith("D"):
                 self.deleted_files.append(file)
             elif status[0] in ("A", "C", "M", "R"):
@@ -241,7 +246,7 @@ class PreCommitHook:
         allownonascii = False
 
         if not allownonascii:
-            result = run_git_bytes(
+            result = run_git(
                 "diff",
                 "--cached",
                 "--name-only",
@@ -330,10 +335,6 @@ class PreCommitHook:
                 continue
 
             # Binary files show '-' in the numstat output.
-            # TODO: Binary-file detection is still missing
-            # But you never inspect numstat_result.stdout. As a result, binary files are
-            # Bstill passed to trimw and glyphfix. Check whether the first two numstat
-            # Bfields are - and skip the file when they are.
             numstat_result = run_git(
                 "diff",
                 "--cached",
@@ -342,12 +343,19 @@ class PreCommitHook:
                 "--",
                 file,
             )
-            if numstat_result.returncode != 0:
-                error(f"[ERROR] glyphfix: Could not inspect staged file: {file}")
-                sys.exit(1)
+            numstat_line = numstat_result.stdout.decode().strip()
+            if numstat_line:
+                numstat_fields = numstat_line.split("\t")
+                if (
+                    len(numstat_fields) >= 2
+                    and numstat_fields[0] == "-"
+                    and numstat_fields[1] == "-"
+                ):
+                    print(f"[SKIP] glyphfix: Binary file: {file}")
+                    continue
 
             # Avoid accidentally staging previously unstaged changes.
-            if run_git("diff", "--quiet", "--", file).returncode != 0:
+            if run_git("diff", "--quiet", "--", file, check=False).returncode != 0:
                 error(f"[ERROR] glyphfix: Unstaged changes detected: {file}")
                 sys.exit(1)
 
@@ -382,9 +390,7 @@ class PreCommitHook:
         srcinfo = Path(".SRCINFO")
         srcinfo_stale = (
             not srcinfo.is_file()
-            # TODO Use st_mtime_ns instead of st_mtime when comparing PKGBUILD and
-            # .SRCINFO.
-            or Path("PKGBUILD").stat().st_mtime > srcinfo.stat().st_mtime
+            or Path("PKGBUILD").stat().st_mtime_ns > srcinfo.stat().st_mtime_ns
         )
         if srcinfo_stale:
             print("[INFO] Update .SRCINFO")

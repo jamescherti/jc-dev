@@ -11,7 +11,7 @@
  ("diff-hl" . "c9ecc496e6638552be7a52c690e5ff62565130c8") ; TODO add to RSS
  ("evil-collection" . "e3f70c513585086ad83e245829e1de8f72f2de26") ; 3.0.3 add to RSS
  ("embark" . "d9ee7346b3f9217d8a0f24d3477c33f450c77385") ; 1.2 | RSS RELEASE
- ("evil-matchit" . "0c56a09621703c67676bf8602b3122290444e24c") ; 5.0.1 | RSS RELEASE
+ ("evil-matchit" . "9b5218f3ec7f3387ecbc975384e99626b7583688") ; 5.0.7 | RSS RELEASE
  ("apheleia" . "664fcfd3ec8f868169609c03ca3f8e54d897c27a") ; v4.6.0 | RSS RELEASE
  ("package-lint" . "35996f478d81e51dae4fa30d051f741895d07399")
  ("modus-themes" . "782743415b3eedac0b99db2342fb35703deb752f") ; 5.3.0 | RSS RELEASE
@@ -59,7 +59,7 @@
  ("groovy-emacs-modes" . "fb296e62a0856d9b293dc29f5471a6d7c7d447ea")
  ("jenkinsfile-mode". "568865ee419e0592de0dd0717d6769a66d9df111")
  ("jinja2-mode". "4e2be5498130c22ee51487001ff16a5bb1500392")
- ("evil-snipe" . "d8148056bbd0e49adc0aa3d220342f77fcbe3569") ; RSS
+ ("evil-snipe" . "27d313342ff5f9c7919d0a4881fbb65277a3b71f") ; RSS
 
  ;; Unmaintained
  ("avy" . "73d7be17850136097d1dd16626a0b3eb051bd0dd")
