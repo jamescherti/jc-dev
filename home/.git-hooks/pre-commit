@@ -57,23 +57,25 @@ def log(*args, **kwargs) -> None:  # noqa: ANN002, ANN003
 def run_git(
     *args: str,
     check: bool = True,
-    **kwargs,  # noqa: ANN003
-) -> subprocess.CompletedProcess:
-    """Run a git command and return the completed process.
-
-    Standard error is inherited from the parent process so that git
-    diagnostics are shown live instead of being captured and hidden.
+    optional_locks: bool = True,
+) -> subprocess.CompletedProcess[bytes]:
+    """Run Git with settings suitable for scripted execution.
 
     Args:
-        *args: Arguments passed to git.
-        check: Raise CalledProcessError on a non-zero exit status. Defaults to
-            True; pass check=False for commands where a non-zero exit status
-            is expected.
-
-    Returns:
-        The completed process.
+        *args: Arguments passed to Git.
+        check: Raise CalledProcessError on failure.
+        optional_locks: Allow optional Git operations requiring locks.
     """
-    return subprocess.run(["git", *args], stdout=subprocess.PIPE, check=check, **kwargs)
+    environment = os.environ if not optional_locks else os.environ.copy()
+    if not optional_locks:
+        environment["GIT_OPTIONAL_LOCKS"] = "0"
+
+    return subprocess.run(
+        ["git", *args],
+        stdout=subprocess.PIPE,
+        check=check,
+        env=environment,
+    )
 
 
 @dataclass(slots=True)
@@ -107,6 +109,9 @@ class PreCommitHook:
             SystemExit: If the author name is missing a space or the hook is
                 not inside a git directory.
         """
+        os.environ["GIT_TERMINAL_PROMPT"] = "0"
+        os.environ["GIT_PAGER"] = "cat"
+
         self.load_git_config()
 
         git_username = self.git_config.get("user.name", "").strip()
@@ -383,9 +388,15 @@ class PreCommitHook:
                 log(f"[ERROR] glyphfix failed on: {file}")
                 sys.exit(1)
 
-            if subprocess.run(["git", "add", "--", file], check=False).returncode != 0:
-                log(f"[ERROR] Could not stage glyph-fixed file: {file}")
-                sys.exit(1)
+            # TODO reenable?
+            # if (
+            #     subprocess.run(
+            #         ["git", "add", "--", f":(literal){file_path}"], check=False
+            #     ).returncode
+            #     != 0
+            # ):
+            #     log(f"[ERROR] Could not stage glyph-fixed file: {file}")
+            #     sys.exit(1)
 
             log(f"[GLYPHS FIXED] {file}")
 
@@ -513,7 +524,7 @@ def main(hook_args: list[str]) -> None:
 
     # Pre-flight checks
     if PYTHON_BIN is None:
-        log(f"Error: The {PYTHON_BIN} binary was not found.", file=sys.stderr)
+        log(f"Error: The {PYTHON_BIN} binary was not found.")
         sys.exit(1)
 
     # Author
@@ -557,7 +568,6 @@ def main(hook_args: list[str]) -> None:
         log(
             f"Error: Direct commits to the '{current_branch}' branch are "
             "forbidden. Please use another branch.",
-            file=sys.stderr,
         )
         sys.exit(1)
 
