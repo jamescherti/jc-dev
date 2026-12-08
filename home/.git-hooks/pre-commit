@@ -952,7 +952,6 @@ def main(hook_args: list[str]) -> None:
     hook.check_gpg()
     hook.check_non_ascii()
 
-    print("Hello world")
     # Fix the glyphs of every text file that is about to be committed,
     # so that check_forbidden_characters runs on the fixed content.
     hook.fix_glyphs()
@@ -960,6 +959,8 @@ def main(hook_args: list[str]) -> None:
     # check_arch_linux
     hook.check_arch_linux()
     hook.check_pre_commit(*hook_args)
+
+    print("Hello world")
 
 
 if __name__ == "__main__":
