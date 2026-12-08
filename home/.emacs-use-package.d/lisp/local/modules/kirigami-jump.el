@@ -48,18 +48,6 @@
 
 ;;; Require
 
-;;; Wizard search and replace
-
-(defun my-open-fold-at-point ()
-  "Open the fold at point.
-When the `kirigami' package is configured, delegate to `kirigami-open-fold'."
-  (when (and (require 'kirigami nil t)
-             (fboundp 'kirigami-open-fold))
-    (ignore-errors
-      (kirigami-open-fold))))
-
-(add-hook 'replace-update-post-hook #'my-open-fold-at-point)
-
 ;;; Kirigami
 
 (require 'kirigami)

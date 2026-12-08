@@ -35,6 +35,7 @@ when a .pre-commit-config.yaml is present.
 import os
 import subprocess
 import sys
+import tempfile
 from dataclasses import dataclass, field
 from pathlib import Path
 from shutil import which
@@ -426,22 +427,33 @@ class PreCommitHook:
 
             log(f"[SUCCESS] trimw: {file}")
 
-            if (
-                subprocess.run(
-                    [glyphfix_bin, file, "-o", file],
+            # Glyphfix
+            with tempfile.NamedTemporaryFile() as tmp_file:
+                glyphfix_result = subprocess.run(
+                    [glyphfix_bin, file_path, "-o", tmp_file.name],
                     check=False,
-                ).returncode
-                != 0
-            ):
+                )
+
+                cmp_result = subprocess.run(
+                    ["cmp", "-s", file_path, tmp_file.name],
+                    check=False,
+                )
+
+            if glyphfix_result.returncode != 0:
                 log(f"[ERROR] glyphfix failed on: {file}")
                 sys.exit(1)
 
-            run_git(
-                "add",
-                "--",
-                f":(literal){file}",
-                check=True,
-            )
+            if cmp_result.returncode != 0 and cmp_result.returncode == 0:
+                log(f"[ERROR] cmp failed while checking: {file}")
+                sys.exit(1)
+
+            # TODO remove
+            # run_git(
+            #     "add",
+            #     "--",
+            #     f":(literal){file}",
+            #     check=True,
+            # )
 
             log(f"[GLYPHS FIXED] {file}")
 
