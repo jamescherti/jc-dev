@@ -44,8 +44,10 @@ from typing import Any, Literal, overload
 
 try:
     import pygit2
+
+    pygit2_available = True
 except (ImportError, OSError):
-    pygit2 = None
+    pygit2_available = False
 
 
 # The empty tree object, used as the diff base for the initial commit.
@@ -55,7 +57,7 @@ EMPTY_TREE = "4b825dc642cb6eb9a060e54bf8d69288fbee4904"
 FULL_LINE = "-" * 68
 
 
-def log(*args: Any, **kwargs: Any) -> None:
+def log(*args, **kwargs) -> None:  # noqa: ANN002, ANN003
     """Print one or more messages to standard error."""
     print(*args, **kwargs, file=sys.stderr)
 
@@ -120,6 +122,7 @@ class GitBackend:
     """Provide Git operations using pygit2 or the Git executable."""
 
     def __init__(self) -> None:
+        """Initialize GitBackend."""
         self.repo: Any | None = None
         self.repo_root: Path | None = None
         self._staged_changes: list[StagedChange] | None = None
@@ -138,7 +141,7 @@ class GitBackend:
         Raises:
             subprocess.CalledProcessError: If Git cannot locate the repository.
         """
-        if pygit2 is not None:
+        if pygit2_available:
             try:
                 repository_path = pygit2.discover_repository(str(Path.cwd()))
 
@@ -209,7 +212,7 @@ class GitBackend:
             if self.repo.head_is_detached:
                 return ""
 
-            return self.repo.head.shorthand
+            return str(self.repo.head.shorthand)
 
         # Git CLI fallback.
         result = run_git("branch", "--show-current")
@@ -232,7 +235,7 @@ class GitBackend:
 
     def _get_pygit2_staged_changes(self) -> list[StagedChange]:
         """Retrieve staged changes using pygit2."""
-        if self.repo is None or pygit2 is None:
+        if self.repo is None or not pygit2_available:
             return []
 
         index = self.repo.index
@@ -254,10 +257,7 @@ class GitBackend:
         for delta in diff:
             status = delta.status_char()
 
-            if status == "D":
-                diff_file = delta.old_file
-            else:
-                diff_file = delta.new_file
+            diff_file = delta.old_file if status == "D" else delta.new_file
 
             raw_path = diff_file.raw_path
             if isinstance(raw_path, str):
@@ -380,7 +380,7 @@ class GitBackend:
 
     def has_unstaged_changes(self, file: str) -> bool:
         """Return whether a file has modifications not present in the index."""
-        if self.repo is not None and pygit2 is not None:
+        if self.repo is not None and pygit2_available:
             status = self.repo.status_file(file)
             file_status = pygit2.enums.FileStatus
 
@@ -409,9 +409,9 @@ class GitBackend:
 
     def has_changes(self, file: str) -> bool:
         """Return whether a file has staged or unstaged changes."""
-        if self.repo is not None and pygit2 is not None:
+        if self.repo is not None and pygit2_available:
             status = self.repo.status_file(file)
-            return status != pygit2.enums.FileStatus.CURRENT
+            return bool(status != pygit2.enums.FileStatus.CURRENT)
 
         # Git CLI fallback.
         result = run_git(
@@ -489,6 +489,31 @@ class PreCommitHook:
         self.against = "HEAD" if self.git.has_head() else EMPTY_TREE
 
         self.init_success = True
+
+    def prevent_commit_main_branch(self, git: GitBackend) -> None:
+        """Prevent commits directly to the default branch.
+
+        Args:
+            git: The initialized Git backend.
+        """
+        current_branch = git.current_branch()
+        default_branch = get_default_git_branch()
+
+        try:
+            allow_direct_commits = int(os.environ.get("ALLOW_DIRECT_COMMITS", "0"))
+        except ValueError:
+            allow_direct_commits = 0
+
+        if (
+            allow_direct_commits == 0
+            and default_branch != "develop"
+            and current_branch == default_branch
+        ):
+            log(
+                f"Error: Direct commits to the '{current_branch}' branch "
+                "are forbidden. Please use another branch."
+            )
+            sys.exit(1)
 
     def check_email_change(self) -> None:
         """Cancel the commit if git-setup reports a name or email change.
@@ -817,32 +842,6 @@ def get_default_git_branch() -> str:
     return default_branch
 
 
-def prevent_commit_main_branch(git: GitBackend) -> None:
-    """Prevent commits directly to the default branch.
-
-    Args:
-        git: The initialized Git backend.
-    """
-    current_branch = git.current_branch()
-    default_branch = get_default_git_branch()
-
-    try:
-        allow_direct_commits = int(os.environ.get("ALLOW_DIRECT_COMMITS", "0"))
-    except ValueError:
-        allow_direct_commits = 0
-
-    if (
-        allow_direct_commits == 0
-        and default_branch != "develop"
-        and current_branch == default_branch
-    ):
-        log(
-            f"Error: Direct commits to the '{current_branch}' branch "
-            "are forbidden. Please use another branch."
-        )
-        sys.exit(1)
-
-
 def init() -> PreCommitHook:
     """Perform pre-flight checks and initialize the hook."""
     log("[HOOK] pre-commit")
@@ -857,7 +856,7 @@ def init() -> PreCommitHook:
         log("You need to run init() before main()")
         sys.exit(1)
 
-    prevent_commit_main_branch(hook.git)
+    hook.prevent_commit_main_branch(hook.git)
 
     # Update the list of files.
     hook.update_list_files()
