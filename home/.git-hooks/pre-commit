@@ -566,14 +566,14 @@ class PreCommitHook:
     def update_list_files(self) -> None:
         """Populate modified_files and deleted_files from the staged diff.
 
-        Added, copied, modified, and renamed files are tracked in
-        modified_files (skipped if they no longer exist on disk). Deleted
+        Added, copied, modified, renamed, and type-changed files are tracked
+        in modified_files (skipped if they no longer exist on disk). Deleted
         files are tracked in deleted_files.
         """
         for change in self.git.staged_changes(self.against):
             if change.status == "D":
                 self.deleted_files.append(change.path)
-            elif change.status in ("A", "C", "M", "R"):
+            elif change.status in ("A", "C", "M", "R", "T"):
                 if not Path(change.path).exists():
                     log(f"[IGNORED] {change.path}")
                     continue
