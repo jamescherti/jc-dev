@@ -47,7 +47,6 @@ PYTHON_BIN = which("python3")
 
 # Separator lines used in error messages.
 RULE_68 = "-" * 68
-RULE_66 = "-" * 66
 
 
 def log(*args, **kwargs) -> None:  # noqa: ANN002, ANN003
@@ -55,7 +54,11 @@ def log(*args, **kwargs) -> None:  # noqa: ANN002, ANN003
     print(*args, **kwargs, file=sys.stderr)
 
 
-def run_git(*args: str, check: bool = True) -> subprocess.CompletedProcess:
+def run_git(
+    *args: str,
+    check: bool = True,
+    **kwargs,  # noqa: ANN003
+) -> subprocess.CompletedProcess:
     """Run a git command and return the completed process.
 
     Standard error is inherited from the parent process so that git
@@ -70,7 +73,7 @@ def run_git(*args: str, check: bool = True) -> subprocess.CompletedProcess:
     Returns:
         The completed process.
     """
-    return subprocess.run(["git", *args], stdout=subprocess.PIPE, check=check)
+    return subprocess.run(["git", *args], stdout=subprocess.PIPE, check=check, **kwargs)
 
 
 @dataclass(slots=True)
@@ -93,6 +96,7 @@ class PreCommitHook:
         for line in result.stdout.decode().splitlines():
             if "=" not in line:
                 continue
+
             key, value = line.split("=", 1)
             self.git_config[key.lower()] = value
 
@@ -105,7 +109,7 @@ class PreCommitHook:
         """
         self.load_git_config()
 
-        git_username = self.git_config.get("user.name", "")
+        git_username = self.git_config.get("user.name", "").strip()
         if " " not in git_username:
             log(
                 f"[ERROR] Your GIT username '{git_username}' is incomplete. "
@@ -150,8 +154,10 @@ class PreCommitHook:
             SystemExit: If git-setup is present and exits non-zero.
         """
         git_setup = which("git-setup")
-        if git_setup is None:
-            return
+        if not git_setup:
+            log(f"[ERROR] git-setup not found in {os.environ.get('PATH', '')}.")
+            sys.exit(1)
+
         if subprocess.run([git_setup], check=False).returncode != 0:
             log("")
             log(
@@ -264,7 +270,7 @@ class PreCommitHook:
             printable = set(range(0x20, 0x7F)) | {0x00}
             remaining = bytes(b for b in result.stdout if b not in printable)
             if remaining:
-                log(RULE_66)
+                log(RULE_68)
                 log("[ERROR] Attempt to add a non-ASCII file name:")
                 sys.stdout.buffer.write(result.stdout)
                 sys.stdout.buffer.flush()
@@ -278,7 +284,7 @@ class PreCommitHook:
                 log("        to an valid ASCII name with:")
                 log("        git mv nonasciifile validfilename")
                 log()
-                log(RULE_66)
+                log(RULE_68)
                 sys.exit(1)
 
     def fix_glyphs(self) -> None:
@@ -527,7 +533,10 @@ def main(hook_args: list[str]) -> None:
 
     default_branch = ""
     git_default_branch = which("git-default-branch")
-    if git_default_branch is not None:
+    if git_default_branch is None:
+        log(f"[ERROR] git-default-branch not found in {os.environ.get('PATH', '')}.")
+        sys.exit(1)
+    else:
         result = subprocess.run(
             [git_default_branch], check=False, capture_output=True, text=True
         )
