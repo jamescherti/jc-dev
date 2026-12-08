@@ -952,6 +952,7 @@ def main(hook_args: list[str]) -> None:
     hook.check_gpg()
     hook.check_non_ascii()
 
+    print("Hello world")
     # Fix the glyphs of every text file that is about to be committed,
     # so that check_forbidden_characters runs on the fixed content.
     hook.fix_glyphs()
