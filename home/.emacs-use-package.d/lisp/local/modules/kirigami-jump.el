@@ -48,6 +48,20 @@
 
 ;;; Require
 
+;;; Wizard search and replace
+
+(defun my-open-fold-at-point ()
+  "Open the fold at point.
+When the `kirigami' package is configured, delegate to `kirigami-open-fold'."
+  (when (and (require 'kirigami nil t)
+             (fboundp 'kirigami-open-fold))
+    (ignore-errors
+      (kirigami-open-fold))))
+
+(add-hook 'replace-update-post-hook #'my-open-fold-at-point)
+
+;;; Kirigami
+
 (require 'kirigami)
 ;; FIX shut up
 ;; (require 'le-shut-up)
@@ -190,7 +204,7 @@ If ENABLE is non-nil, install hooks. Otherwise remove them."
           ;; TODO too slow. implement restoring window start when it opens for real
           ;; (advice-add 'evil-ex-search :around #'kirigami-jump--around-outline-show-entry)
 
-          ;; Search with /
+          ;; Search with
           ;; NOTE causes problems. cursor moves on its own somes, not where
           ;; the searched text is
           ;; TODO too slow. implement restoring window start when it opens for real
