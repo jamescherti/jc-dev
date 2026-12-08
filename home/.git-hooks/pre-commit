@@ -677,6 +677,7 @@ class PreCommitHook:
             log(f"[ERROR] glyphfix not found in {os.environ.get('PATH', '')}.")
             sys.exit(1)
 
+        print(self.modified_files)
         for file in self.modified_files:
             file_path = Path(file)
 
@@ -959,8 +960,6 @@ def main(hook_args: list[str]) -> None:
     # check_arch_linux
     hook.check_arch_linux()
     hook.check_pre_commit(*hook_args)
-
-    print("Hello world")
 
 
 if __name__ == "__main__":
