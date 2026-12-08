@@ -343,11 +343,11 @@ class GitBackend:
         return self._staged_changes
 
     def added_paths(self, against: str) -> list[bytes]:
-        """Return raw filenames of staged additions."""
+        """Return raw filenames introduced by staged additions or renames."""
         return [
             change.raw_path
             for change in self.staged_changes(against)
-            if change.status == "A"
+            if change.status in ("A", "C", "R")
         ]
 
     def is_binary(self, file: str, against: str) -> bool:
@@ -361,10 +361,7 @@ class GitBackend:
 
             break
 
-        if self.repo is not None:
-            return False
-
-        # Git CLI fallback.
+        # Use Git when pygit2 cannot determine whether the staged blob is binary.
         result = run_git(
             "diff",
             "--cached",
@@ -413,12 +410,13 @@ class GitBackend:
             status = self.repo.status_file(file)
             return bool(status != pygit2.enums.FileStatus.CURRENT)
 
-        # Git CLI fallback.
+        # Use a literal pathspec so filenames containing pathspec magic are
+        # checked as filenames rather than interpreted as Git path patterns.
         result = run_git(
             "status",
             "--porcelain",
             "--",
-            file,
+            f":(literal){file}",
             optional_locks=False,
         )
 
@@ -544,7 +542,8 @@ class PreCommitHook:
         gpg_error = False
 
         gpgsign = self.git_config.get("commit.gpgsign", "")
-        if gpgsign.lower() != "true":
+        # Git accepts these values as true for boolean configuration options.
+        if gpgsign.strip().lower() not in ("true", "yes", "on", "1"):
             log(
                 "ERROR: you need to activate GPG signature with: "
                 "git config commit.gpgsign true"
@@ -566,14 +565,14 @@ class PreCommitHook:
     def update_list_files(self) -> None:
         """Populate modified_files and deleted_files from the staged diff.
 
-        Added, copied, modified, and renamed files are tracked in
+        Added, copied, modified, renamed, and type-changed files are tracked in
         modified_files (skipped if they no longer exist on disk). Deleted
         files are tracked in deleted_files.
         """
         for change in self.git.staged_changes(self.against):
             if change.status == "D":
                 self.deleted_files.append(change.path)
-            elif change.status in ("A", "C", "M", "R"):
+            elif change.status in ("A", "C", "M", "R", "T"):
                 if not Path(change.path).exists():
                     log(f"[IGNORED] {change.path}")
                     continue
@@ -602,15 +601,18 @@ class PreCommitHook:
         # Remove printable ASCII (0x20-0x7E) and NUL, like
         # tr -d '[ -~]\0'. Any remaining bytes are non-ASCII.
         printable = set(range(0x20, 0x7F)) | {0x00}
-        remaining = any(byte not in printable for path in added_paths for byte in path)
+        # Report only the offending names, not every newly staged filename.
+        non_ascii_paths = [
+            path for path in added_paths if any(byte not in printable for byte in path)
+        ]
 
-        if not remaining:
+        if not non_ascii_paths:
             return
 
         log(FULL_LINE)
         log("[ERROR] Attempt to add a non-ASCII file name:")
 
-        sys.stdout.buffer.write(b"".join(path + b"\0" for path in added_paths))
+        sys.stdout.buffer.write(b"".join(path + b"\0" for path in non_ascii_paths))
         sys.stdout.buffer.flush()
 
         log()
@@ -662,11 +664,13 @@ class PreCommitHook:
                     f"[SKIP] glyphfix: Skipped because it is not "
                     f"inside {src_dir}: {file_resolved}"
                 )
-                return
+                # Continue so an out-of-tree file does not suppress later files.
+                continue
 
             if file_resolved.is_relative_to(forks_dir):
                 log(f"[SKIP] glyphfix: Skipped because it is a fork: {file}")
-                return
+                # Continue so a fork file does not suppress later files.
+                continue
 
             base_name = file_path.name
             if base_name in ("glyphfix", "README.md"):
@@ -688,9 +692,12 @@ class PreCommitHook:
                 log(f"[ERROR] glyphfix: Unstaged changes detected: {file}")
                 sys.exit(1)
 
+            # Absolute paths prevent option parsing of filenames beginning
+            # with '-' by trimw or glyphfix.
+            file_argument = str(file_resolved)
             if (
                 subprocess.run(
-                    ["trimw", file, "-o", file],
+                    ["trimw", file_argument, "-o", file_argument],
                     check=False,
                 ).returncode
                 != 0
@@ -702,7 +709,7 @@ class PreCommitHook:
 
             if (
                 subprocess.run(
-                    [glyphfix_bin, file, "-o", file],
+                    [glyphfix_bin, file_argument, "-o", file_argument],
                     check=False,
                 ).returncode
                 != 0
@@ -732,12 +739,14 @@ class PreCommitHook:
         if srcinfo_stale:
             log("[INFO] Update .SRCINFO")
 
-            with srcinfo.open("wb") as srcinfo_file:
-                subprocess.run(
-                    ["makepkg", "--printsrcinfo"],
-                    stdout=srcinfo_file,
-                    check=True,
-                )
+            # Generate successfully before replacing .SRCINFO. Opening the
+            # destination first would truncate it if makepkg failed.
+            result = subprocess.run(
+                ["makepkg", "--printsrcinfo"],
+                stdout=subprocess.PIPE,
+                check=True,
+            )
+            srcinfo.write_bytes(result.stdout)
 
             if self.git.has_changes(".SRCINFO"):
                 subprocess.run(
@@ -792,13 +801,17 @@ class PreCommitHook:
 
         # Skip if git-crypt is handling the filter.
         gitattributes = Path(".gitattributes")
-        if gitattributes.is_file() and "filter=git-crypt" in gitattributes.read_text():
+        if (
+            gitattributes.is_file()
+            and b"filter=git-crypt" in gitattributes.read_bytes()
+        ):
             log("[IGNORE] pre-commit (git-crypt)")
             return
 
         # File generated by pre-commit: https://pre-commit.com
         pre_commit_bin = which("pre-commit")
         if pre_commit_bin is None:
+            log(f"[WARNING] pre-commit not found in {os.environ.get('PATH', '')}.")
             return
 
         here = Path(__file__).resolve().parent
