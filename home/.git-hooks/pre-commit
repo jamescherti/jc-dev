@@ -30,12 +30,15 @@
 Validates the author identity, GPG configuration, and staged file names,
 normalizes glyphs in text files, and delegates to the pre-commit framework
 when a .pre-commit-config.yaml is present.
+
 Uses pygit2 when available and falls back to the Git executable otherwise.
 """
 
 import os
+import stat
 import subprocess
 import sys
+import tempfile
 from dataclasses import dataclass, field
 from pathlib import Path
 from shutil import which
@@ -172,8 +175,10 @@ class GitBackend:
 
         if self.repo is not None:
             for entry in self.repo.config:
-                if entry.value is not None:
-                    config[entry.name.lower()] = entry.value
+                # A configuration entry without a value represents true.
+                config[entry.name.lower()] = (
+                    entry.value if entry.value is not None else "true"
+                )
 
             return config
 
@@ -181,10 +186,12 @@ class GitBackend:
         result = run_git("config", "--list", check=False)
 
         for line in result.stdout.splitlines():
-            if "=" not in line:
-                continue
+            if "=" in line:
+                key, value = line.split("=", 1)
+            else:
+                # Git represents valueless Boolean entries without '='.
+                key, value = line, "true"
 
-            key, value = line.split("=", 1)
             config[key.lower()] = value
 
         return config
@@ -204,6 +211,29 @@ class GitBackend:
             ).returncode
             == 0
         )
+
+    def empty_tree_id(self) -> str:
+        """Return the empty tree object ID for the current repository.
+
+        Generates the ID using the repository's object format, supporting
+        both SHA-1 and SHA-256 repositories.
+        """
+        if self.repo is not None:
+            return str(self.repo.TreeBuilder().write())
+
+        # Let Git generate the empty tree using the repository's object format.
+        result = subprocess.run(
+            ["git", "mktree"],
+            input=b"",
+            stdout=subprocess.PIPE,
+            check=True,
+        )
+
+        empty_tree_id = result.stdout.decode("ascii").strip()
+        if not empty_tree_id:
+            raise RuntimeError("Git did not return an empty tree object ID.")
+
+        return empty_tree_id
 
     def current_branch(self) -> str:
         """Return the current branch name or an empty string when detached."""
@@ -342,11 +372,11 @@ class GitBackend:
         return self._staged_changes
 
     def added_paths(self, against: str) -> list[bytes]:
-        """Return raw filenames introduced by staged additions or renames."""
+        """Return raw filenames of staged additions."""
         return [
             change.raw_path
             for change in self.staged_changes(against)
-            if change.status in ("A", "C", "R")
+            if change.status == "A"
         ]
 
     def is_binary(self, file: str, against: str) -> bool:
@@ -360,7 +390,7 @@ class GitBackend:
 
             break
 
-        # Use Git when pygit2 cannot determine whether the staged blob is binary.
+        # Git CLI fallback.
         result = run_git(
             "diff",
             "--cached",
@@ -481,9 +511,11 @@ class PreCommitHook:
             log("    git config --global user.name 'Firstname Lastname'")
             log(FULL_LINE)
             log("")
+
             sys.exit(1)
 
-        self.against = "HEAD" if self.git.has_head() else EMPTY_TREE
+        # Generate the empty tree dynamically for the repository's object format.
+        self.against = "HEAD" if self.git.has_head() else self.git.empty_tree_id()
 
         self.init_success = True
 
@@ -541,7 +573,6 @@ class PreCommitHook:
         gpg_error = False
 
         gpgsign = self.git_config.get("commit.gpgsign", "")
-        # Git accepts these values as true for boolean configuration options.
         if gpgsign.strip().lower() not in ("true", "yes", "on", "1"):
             log(
                 "ERROR: you need to activate GPG signature with: "
@@ -564,14 +595,14 @@ class PreCommitHook:
     def update_list_files(self) -> None:
         """Populate modified_files and deleted_files from the staged diff.
 
-        Added, copied, modified, renamed, and type-changed files are tracked in
+        Added, copied, modified, and renamed files are tracked in
         modified_files (skipped if they no longer exist on disk). Deleted
         files are tracked in deleted_files.
         """
         for change in self.git.staged_changes(self.against):
             if change.status == "D":
                 self.deleted_files.append(change.path)
-            elif change.status in ("A", "C", "M", "R", "T"):
+            elif change.status in ("A", "C", "M", "R"):
                 if not Path(change.path).exists():
                     log(f"[IGNORED] {change.path}")
                     continue
@@ -600,18 +631,15 @@ class PreCommitHook:
         # Remove printable ASCII (0x20-0x7E) and NUL, like
         # tr -d '[ -~]\0'. Any remaining bytes are non-ASCII.
         printable = set(range(0x20, 0x7F)) | {0x00}
-        # Report only the offending names, not every newly staged filename.
-        non_ascii_paths = [
-            path for path in added_paths if any(byte not in printable for byte in path)
-        ]
+        remaining = any(byte not in printable for path in added_paths for byte in path)
 
-        if not non_ascii_paths:
+        if not remaining:
             return
 
         log(FULL_LINE)
         log("[ERROR] Attempt to add a non-ASCII file name:")
 
-        sys.stdout.buffer.write(b"".join(path + b"\0" for path in non_ascii_paths))
+        sys.stdout.buffer.write(b"".join(path + b"\0" for path in added_paths))
         sys.stdout.buffer.flush()
 
         log()
@@ -668,7 +696,6 @@ class PreCommitHook:
 
             if file_resolved.is_relative_to(forks_dir):
                 log(f"[SKIP] glyphfix: Skipped because it is a fork: {file}")
-                # Continue so a fork file does not suppress later files.
                 continue
 
             base_name = file_path.name
@@ -738,16 +765,48 @@ class PreCommitHook:
         if srcinfo_stale:
             log("[INFO] Update .SRCINFO")
 
-            # Generate successfully before replacing .SRCINFO. Opening the
-            # destination first would truncate it if makepkg failed.
             result = subprocess.run(
                 ["makepkg", "--printsrcinfo"],
                 stdout=subprocess.PIPE,
                 check=True,
             )
-            srcinfo.write_bytes(result.stdout)
 
-            if self.git.has_changes(".SRCINFO"):
+            # Write through the resolved path to preserve existing symlinks.
+            srcinfo_destination = srcinfo.resolve()
+
+            # Preserve the existing permissions, or use PKGBUILD permissions
+            # when creating a new .SRCINFO file.
+            if srcinfo_destination.exists():
+                srcinfo_mode = stat.S_IMODE(srcinfo_destination.stat().st_mode)
+            else:
+                srcinfo_mode = stat.S_IMODE(pkgbuild.stat().st_mode)
+
+            # Replace .SRCINFO atomically so an interrupted write cannot leave
+            # a truncated file. The temporary file is in the same directory.
+            temporary_path: Path | None = None
+            try:
+                with tempfile.NamedTemporaryFile(
+                    mode="wb",
+                    prefix=f".{srcinfo_destination.name}.",
+                    suffix=".tmp",
+                    dir=srcinfo_destination.parent,
+                    delete=False,
+                ) as temporary_file:
+                    temporary_path = Path(temporary_file.name)
+                    temporary_file.write(result.stdout)
+                    temporary_file.flush()
+                    os.fsync(temporary_file.fileno())
+
+                os.chmod(temporary_path, srcinfo_mode)
+                os.replace(temporary_path, srcinfo_destination)
+                temporary_path = None
+            finally:
+                if temporary_path is not None:
+                    temporary_path.unlink(missing_ok=True)
+
+            # Only reject changes that are not already staged. A regenerated
+            # .SRCINFO matching the index does not need to be committed again.
+            if self.git.has_unstaged_changes(".SRCINFO"):
                 subprocess.run(
                     ["makepkg", "--verifysource", "-f"],
                     check=True,
@@ -810,8 +869,8 @@ class PreCommitHook:
         # File generated by pre-commit: https://pre-commit.com
         pre_commit_bin = which("pre-commit")
         if pre_commit_bin is None:
-            log(f"[WARNING] pre-commit not found in {os.environ.get('PATH', '')}.")
-            return
+            log(f"[ERROR] pre-commit not found in {os.environ.get('PATH', '')}.")
+            sys.exit(1)
 
         here = Path(__file__).resolve().parent
 

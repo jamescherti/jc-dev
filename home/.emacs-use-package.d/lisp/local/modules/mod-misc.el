@@ -40,7 +40,7 @@
 ;;   (when (fboundp 'treesit-node-at)
 ;;     (defun php-ts-mode--parent-html-heuristic (node parent bol &rest _)
 ;;       "Return position based on html indentation.
-;;
+
 ;; NODE is the tree-sitter node being indented.
 ;; PARENT is the parent of NODE.
 ;; BOL is the beginning of non-whitespace characters of the current line.
