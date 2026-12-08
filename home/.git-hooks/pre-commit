@@ -160,7 +160,7 @@ class PreCommitHook:
             self.install_hooks_gitroot = Path(toplevel.stdout.strip())
             if not (self.install_hooks_gitroot / ".git").exists():
                 log(
-                    f"Error: the script {sys.argv[0]} is not in a GIT "
+                    f"Error: the script {__file__} is not in a GIT "
                     f"directory: {Path.cwd()}"
                 )
                 sys.exit(1)
@@ -172,7 +172,7 @@ class PreCommitHook:
         """Cancel the commit if git-setup reports a name or email change.
 
         Raises:
-            SystemExit: If git-setup is present and exits non-zero.
+            SystemExit: If git-setup is missing or exits non-zero.
         """
         git_setup = which("git-setup")
         if not git_setup:
@@ -214,7 +214,7 @@ class PreCommitHook:
 
         if gpg_error:
             log("[WARNING] You need to configure your GIT with GPG.")
-            sys.exit(0)
+            sys.exit(1)
 
     def update_list_files(self) -> None:
         """Populate modified_files and deleted_files from the staged diff.
@@ -540,7 +540,7 @@ class PreCommitHook:
         if pre_commit_bin is None:
             return
 
-        here = Path(sys.argv[0]).parent.resolve()
+        here = Path(__file__).resolve().parent
 
         pre_commit_hook_args = [
             "hook-impl",
@@ -588,7 +588,7 @@ def get_default_git_branch() -> str:
     result = subprocess.run(
         [git_default_branch],
         check=True,
-        capture_output=True,
+        stdout=subprocess.PIPE,
         text=True,
     )
 
