@@ -272,6 +272,13 @@ fix_glyphs() {
       exit 1
     fi
 
+    if ! "trimw" "$file" -o "$file"; then
+      error "[ERROR] trimw failed on: $file"
+      exit 1
+    else
+      error "[SUCCESS] trimw failed on: $file"
+    fi
+
     if ! "$glyphfix_bin" "$file" -o "$file"; then
       error "[ERROR] glyphfix failed on: $file"
       exit 1
