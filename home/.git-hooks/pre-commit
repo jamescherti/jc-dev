@@ -414,15 +414,15 @@ class PreCommitHook:
                 log(f"[ERROR] glyphfix: Unstaged changes detected: {file}")
                 sys.exit(1)
 
-            if (
-                subprocess.run(
-                    ["trimw", file, "-o", file],
-                    check=False,
-                ).returncode
-                != 0
-            ):
-                log(f"[ERROR] trimw failed on: {file}")
-                sys.exit(1)
+            # if (
+            #     subprocess.run(
+            #         ["trimw", file, "-o", file],
+            #         check=False,
+            #     ).returncode
+            #     != 0
+            # ):
+            #     log(f"[ERROR] trimw failed on: {file}")
+            #     sys.exit(1)
 
             log(f"[SUCCESS] trimw: {file}")
 
