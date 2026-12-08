@@ -43,9 +43,6 @@ from typing import Literal, overload
 # The empty tree object, used as the diff base for the initial commit.
 EMPTY_TREE = "4b825dc642cb6eb9a060e54bf8d69288fbee4904"
 
-# Python interpreter used to invoke the pre-commit framework.
-PYTHON_BIN = sys.executable
-
 # Separator lines used in error messages.
 FULL_LINE = "-" * 68
 
@@ -564,14 +561,6 @@ def init() -> PreCommitHook:
     os.environ["GIT_TERMINAL_PROMPT"] = "0"
     os.environ["GIT_PAGER"] = "cat"
 
-    if PYTHON_BIN is None or not os.access(str(PYTHON_BIN), os.X_OK):
-        log(f"Error: The {PYTHON_BIN} binary was not found.")
-        sys.exit(1)
-
-    # Author
-    authorinfo = run_git("var", "GIT_AUTHOR_IDENT").stdout.strip()
-    log("[INFO] Author:", authorinfo)
-
     # Initialize PreCommitHook
     hook = PreCommitHook()
     log("[INFO] client side pre-commit hook started")
@@ -597,34 +586,44 @@ def get_default_git_branch() -> str:
         sys.exit(1)
 
     result = subprocess.run(
-        [git_default_branch], check=False, capture_output=True, text=True
+        [git_default_branch],
+        check=True,
+        capture_output=True,
+        text=True,
     )
 
-    return result.stdout.strip()
+    default_branch = result.stdout.strip()
+    if not default_branch:
+        log("[ERROR] git-default-branch returned an empty branch name.")
+        sys.exit(1)
+
+    return default_branch
 
 
 def prevent_commit_main_branch() -> None:
-    """Prevents commits to the main branch by checking the current branch name."""
-    # Direct commits
-    current_branch = run_git("branch", "--show-current").stdout.strip()
+    """Prevent commits directly to the default branch."""
+    current_branch = run_git(
+        "branch",
+        "--show-current",
+    ).stdout.strip()
+
     default_branch = get_default_git_branch()
 
     try:
-        allow_direct_commits_value = int(os.environ.get("ALLOW_DIRECT_COMMITS", "0"))
+        allow_direct_commits = int(os.environ.get("ALLOW_DIRECT_COMMITS", "0"))
     except ValueError:
-        allow_direct_commits_value = 0
-    else:
-        # Check if the current branch is main or master.
-        if (
-            allow_direct_commits_value == 0
-            and default_branch != "develop"
-            and current_branch == default_branch
-        ):
-            log(
-                f"Error: Direct commits to the '{current_branch}' branch are "
-                "forbidden. Please use another branch.",
-            )
-            sys.exit(1)
+        allow_direct_commits = 0
+
+    if (
+        allow_direct_commits == 0
+        and default_branch != "develop"
+        and current_branch == default_branch
+    ):
+        log(
+            f"Error: Direct commits to the '{current_branch}' branch "
+            "are forbidden. Please use another branch."
+        )
+        sys.exit(1)
 
 
 def main(hook_args: list[str]) -> None:
@@ -634,6 +633,10 @@ def main(hook_args: list[str]) -> None:
         hook_args: Arguments passed to the hook by Git.
     """
     hook = init()
+
+    # Author
+    authorinfo = run_git("var", "GIT_AUTHOR_IDENT").stdout.strip()
+    log("[INFO] Author:", authorinfo)
 
     # Checks.
     hook.check_email_change()
