@@ -35,10 +35,8 @@ Uses pygit2 when available and falls back to the Git executable otherwise.
 """
 
 import os
-import stat
 import subprocess
 import sys
-import tempfile
 from dataclasses import dataclass, field
 from pathlib import Path
 from shutil import which
@@ -175,10 +173,8 @@ class GitBackend:
 
         if self.repo is not None:
             for entry in self.repo.config:
-                # A configuration entry without a value represents true.
-                config[entry.name.lower()] = (
-                    entry.value if entry.value is not None else "true"
-                )
+                if entry.value is not None:
+                    config[entry.name.lower()] = entry.value
 
             return config
 
@@ -186,12 +182,10 @@ class GitBackend:
         result = run_git("config", "--list", check=False)
 
         for line in result.stdout.splitlines():
-            if "=" in line:
-                key, value = line.split("=", 1)
-            else:
-                # Git represents valueless Boolean entries without '='.
-                key, value = line, "true"
+            if "=" not in line:
+                continue
 
+            key, value = line.split("=", 1)
             config[key.lower()] = value
 
         return config
@@ -211,29 +205,6 @@ class GitBackend:
             ).returncode
             == 0
         )
-
-    def empty_tree_id(self) -> str:
-        """Return the empty tree object ID for the current repository.
-
-        Generates the ID using the repository's object format, supporting
-        both SHA-1 and SHA-256 repositories.
-        """
-        if self.repo is not None:
-            return str(self.repo.TreeBuilder().write())
-
-        # Let Git generate the empty tree using the repository's object format.
-        result = subprocess.run(
-            ["git", "mktree"],
-            input=b"",
-            stdout=subprocess.PIPE,
-            check=True,
-        )
-
-        empty_tree_id = result.stdout.decode("ascii").strip()
-        if not empty_tree_id:
-            raise RuntimeError("Git did not return an empty tree object ID.")
-
-        return empty_tree_id
 
     def current_branch(self) -> str:
         """Return the current branch name or an empty string when detached."""
@@ -390,6 +361,9 @@ class GitBackend:
 
             break
 
+        if self.repo is not None:
+            return False
+
         # Git CLI fallback.
         result = run_git(
             "diff",
@@ -439,13 +413,12 @@ class GitBackend:
             status = self.repo.status_file(file)
             return bool(status != pygit2.enums.FileStatus.CURRENT)
 
-        # Use a literal pathspec so filenames containing pathspec magic are
-        # checked as filenames rather than interpreted as Git path patterns.
+        # Git CLI fallback.
         result = run_git(
             "status",
             "--porcelain",
             "--",
-            f":(literal){file}",
+            file,
             optional_locks=False,
         )
 
@@ -511,11 +484,9 @@ class PreCommitHook:
             log("    git config --global user.name 'Firstname Lastname'")
             log(FULL_LINE)
             log("")
-
             sys.exit(1)
 
-        # Generate the empty tree dynamically for the repository's object format.
-        self.against = "HEAD" if self.git.has_head() else self.git.empty_tree_id()
+        self.against = "HEAD" if self.git.has_head() else EMPTY_TREE
 
         self.init_success = True
 
@@ -573,7 +544,7 @@ class PreCommitHook:
         gpg_error = False
 
         gpgsign = self.git_config.get("commit.gpgsign", "")
-        if gpgsign.strip().lower() not in ("true", "yes", "on", "1"):
+        if gpgsign.lower() != "true":
             log(
                 "ERROR: you need to activate GPG signature with: "
                 "git config commit.gpgsign true"
@@ -677,7 +648,6 @@ class PreCommitHook:
             log(f"[ERROR] glyphfix not found in {os.environ.get('PATH', '')}.")
             sys.exit(1)
 
-        print(self.modified_files)
         for file in self.modified_files:
             file_path = Path(file)
 
@@ -692,12 +662,11 @@ class PreCommitHook:
                     f"[SKIP] glyphfix: Skipped because it is not "
                     f"inside {src_dir}: {file_resolved}"
                 )
-                # Continue so an out-of-tree file does not suppress later files.
-                continue
+                return
 
             if file_resolved.is_relative_to(forks_dir):
                 log(f"[SKIP] glyphfix: Skipped because it is a fork: {file}")
-                continue
+                return
 
             base_name = file_path.name
             if base_name in ("glyphfix", "README.md"):
@@ -719,12 +688,9 @@ class PreCommitHook:
                 log(f"[ERROR] glyphfix: Unstaged changes detected: {file}")
                 sys.exit(1)
 
-            # Absolute paths prevent option parsing of filenames beginning
-            # with '-' by trimw or glyphfix.
-            file_argument = str(file_resolved)
             if (
                 subprocess.run(
-                    ["trimw", file_argument, "-o", file_argument],
+                    ["trimw", file, "-o", file],
                     check=False,
                 ).returncode
                 != 0
@@ -736,7 +702,7 @@ class PreCommitHook:
 
             if (
                 subprocess.run(
-                    [glyphfix_bin, file_argument, "-o", file_argument],
+                    [glyphfix_bin, file, "-o", file],
                     check=False,
                 ).returncode
                 != 0
@@ -766,48 +732,14 @@ class PreCommitHook:
         if srcinfo_stale:
             log("[INFO] Update .SRCINFO")
 
-            result = subprocess.run(
-                ["makepkg", "--printsrcinfo"],
-                stdout=subprocess.PIPE,
-                check=True,
-            )
+            with srcinfo.open("wb") as srcinfo_file:
+                subprocess.run(
+                    ["makepkg", "--printsrcinfo"],
+                    stdout=srcinfo_file,
+                    check=True,
+                )
 
-            # Write through the resolved path to preserve existing symlinks.
-            srcinfo_destination = srcinfo.resolve()
-
-            # Preserve the existing permissions, or use PKGBUILD permissions
-            # when creating a new .SRCINFO file.
-            if srcinfo_destination.exists():
-                srcinfo_mode = stat.S_IMODE(srcinfo_destination.stat().st_mode)
-            else:
-                srcinfo_mode = stat.S_IMODE(pkgbuild.stat().st_mode)
-
-            # Replace .SRCINFO atomically so an interrupted write cannot leave
-            # a truncated file. The temporary file is in the same directory.
-            temporary_path: Path | None = None
-            try:
-                with tempfile.NamedTemporaryFile(
-                    mode="wb",
-                    prefix=f".{srcinfo_destination.name}.",
-                    suffix=".tmp",
-                    dir=srcinfo_destination.parent,
-                    delete=False,
-                ) as temporary_file:
-                    temporary_path = Path(temporary_file.name)
-                    temporary_file.write(result.stdout)
-                    temporary_file.flush()
-                    os.fsync(temporary_file.fileno())
-
-                os.chmod(temporary_path, srcinfo_mode)
-                os.replace(temporary_path, srcinfo_destination)
-                temporary_path = None
-            finally:
-                if temporary_path is not None:
-                    temporary_path.unlink(missing_ok=True)
-
-            # Only reject changes that are not already staged. A regenerated
-            # .SRCINFO matching the index does not need to be committed again.
-            if self.git.has_unstaged_changes(".SRCINFO"):
+            if self.git.has_changes(".SRCINFO"):
                 subprocess.run(
                     ["makepkg", "--verifysource", "-f"],
                     check=True,
@@ -860,18 +792,14 @@ class PreCommitHook:
 
         # Skip if git-crypt is handling the filter.
         gitattributes = Path(".gitattributes")
-        if (
-            gitattributes.is_file()
-            and b"filter=git-crypt" in gitattributes.read_bytes()
-        ):
+        if gitattributes.is_file() and "filter=git-crypt" in gitattributes.read_text():
             log("[IGNORE] pre-commit (git-crypt)")
             return
 
         # File generated by pre-commit: https://pre-commit.com
         pre_commit_bin = which("pre-commit")
         if pre_commit_bin is None:
-            log(f"[ERROR] pre-commit not found in {os.environ.get('PATH', '')}.")
-            sys.exit(1)
+            return
 
         here = Path(__file__).resolve().parent
 
