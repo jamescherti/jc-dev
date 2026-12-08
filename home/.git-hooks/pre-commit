@@ -66,8 +66,9 @@ def run_git(
         check: Raise CalledProcessError on failure.
         optional_locks: Allow optional Git operations requiring locks.
     """
-    environment = os.environ if not optional_locks else os.environ.copy()
+    environment = None
     if not optional_locks:
+        environment = os.environ.copy()
         environment["GIT_OPTIONAL_LOCKS"] = "0"
 
     return subprocess.run(
@@ -371,7 +372,12 @@ class PreCommitHook:
                     continue
 
             # Avoid accidentally staging previously unstaged changes.
-            if run_git("diff", "--quiet", "--", file, check=False).returncode != 0:
+            if (
+                run_git(
+                    "diff", "--quiet", "--", file, check=False, optional_locks=False
+                ).returncode
+                != 0
+            ):
                 log(f"[ERROR] glyphfix: Unstaged changes detected: {file}")
                 sys.exit(1)
 
@@ -422,7 +428,11 @@ class PreCommitHook:
                     stdout=srcinfo_file,
                     check=True,
                 )
-            srcinfo_status = run_git("status", "--porcelain", ".SRCINFO")
+
+            srcinfo_status = run_git(
+                "status", "--porcelain", ".SRCINFO", optional_locks=False
+            )
+
             # TODO: .SRCINFO status detection is incomplete. You currently have: This
             # does not recognize untracked or newly added .SRCINFO files (?? or A ).
             # Consequently, generating a new .SRCINFO might not cause the hook to
