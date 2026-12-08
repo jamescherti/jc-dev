@@ -30,7 +30,6 @@
 Validates the author identity, GPG configuration, and staged file names,
 normalizes glyphs in text files, and delegates to the pre-commit framework
 when a .pre-commit-config.yaml is present.
-
 Uses pygit2 when available and falls back to the Git executable otherwise.
 """
 
