@@ -157,7 +157,7 @@ class PreCommitHook:
             self.install_hooks_gitroot = Path.cwd()
         else:
             toplevel = run_git("rev-parse", "--show-toplevel", check=True)
-            self.install_hooks_gitroot = Path(toplevel.stdout.strip())
+            self.install_hooks_gitroot = Path(toplevel.stdout.rstrip("\n"))
             if not (self.install_hooks_gitroot / ".git").exists():
                 log(
                     f"Error: the script {__file__} is not in a GIT "
@@ -507,6 +507,7 @@ class PreCommitHook:
         """
         if self.install_hooks_gitroot is None:
             return
+
         if not (self.install_hooks_gitroot / ".pre-commit-config.yaml").is_file():
             log("[IGNORE] pre-commit (Missing: .pre-commit-config.yaml)")
             return
