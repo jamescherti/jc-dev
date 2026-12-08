@@ -58,8 +58,8 @@ def run_git(
     *args: str,
     check: bool = True,
     optional_locks: bool = True,
-    text=True,
-) -> subprocess.CompletedProcess[bytes]:
+    text: bool = True,
+) -> subprocess.CompletedProcess[str]:
     """Run Git with settings suitable for scripted execution.
 
     Args:
@@ -215,7 +215,12 @@ class PreCommitHook:
         or copied files contribute only their destination name.
         """
         result = run_git(
-            "diff-index", "--cached", "--name-status", "-z", self.against, check=False
+            "diff-index",
+            "--cached",
+            "--name-status",
+            "-z",
+            self.against,
+            check=False,
         )
         # TODO: Git filename decoding should use os.fsdecode() You correctly use
         # NUL-delimited Git output, but still decode the entire output as UTF-8: Git
@@ -265,19 +270,25 @@ class PreCommitHook:
         allownonascii = False
 
         if not allownonascii:
-            result = run_git(
-                "diff",
-                "--cached",
-                "--name-only",
-                "--diff-filter=A",
-                "-z",
-                self.against,
-                text=False,
+            result = subprocess.run(
+                [
+                    "git",
+                    "diff",
+                    "--cached",
+                    "--name-only",
+                    "--diff-filter=A",
+                    "-z",
+                    self.against,
+                ],
+                stdout=subprocess.PIPE,
+                check=True,
             )
+
             # Remove printable ASCII (0x20-0x7E) and NUL, like
             # tr -d '[ -~]\0'. Any remaining bytes are non-ASCII.
             printable = set(range(0x20, 0x7F)) | {0x00}
             remaining = bytes(b for b in result.stdout if b not in printable)
+
             if remaining:
                 log(RULE_68)
                 log("[ERROR] Attempt to add a non-ASCII file name:")
