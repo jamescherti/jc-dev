@@ -43,16 +43,16 @@ from shutil import which
 EMPTY_TREE = "4b825dc642cb6eb9a060e54bf8d69288fbee4904"
 
 # Python interpreter used to invoke the pre-commit framework.
-INSTALL_PYTHON = "/usr/bin/python3"
+PYTHON_BIN = which("python3")
 
 # Separator lines used in error messages.
 RULE_68 = "-" * 68
 RULE_66 = "-" * 66
 
 
-def error(*messages: str) -> None:
+def log(*args, **kwargs) -> None:  # noqa: ANN002, ANN003
     """Print one or more messages to standard error."""
-    print(*messages, file=sys.stderr)
+    print(*args, **kwargs, file=sys.stderr)
 
 
 def run_git(*args: str, check: bool = True) -> subprocess.CompletedProcess:
@@ -107,16 +107,16 @@ class PreCommitHook:
 
         git_username = self.git_config.get("user.name", "")
         if " " not in git_username:
-            error(
+            log(
                 f"[ERROR] Your GIT username '{git_username}' is incomplete. "
                 "It needs to contain 'firstname lastname' (separated by a space)."
             )
-            print()
-            error("Please put your firstname and lastname with this command:")
-            error(RULE_68)
-            error("    git config --global user.name 'Firstname Lastname'")
-            error(RULE_68)
-            print()
+            log("")
+            log("Please put your firstname and lastname with this command:")
+            log(RULE_68)
+            log("    git config --global user.name 'Firstname Lastname'")
+            log(RULE_68)
+            log("")
             sys.exit(1)
 
         if run_git("rev-parse", "--verify", "HEAD", check=False).returncode == 0:
@@ -134,7 +134,7 @@ class PreCommitHook:
             toplevel = run_git("rev-parse", "--show-toplevel", check=True)
             self.install_hooks_gitroot = Path(toplevel.stdout.decode().strip())
             if not (self.install_hooks_gitroot / ".git").is_dir():
-                print(
+                log(
                     f"Error: the script {sys.argv[0]} is not in a GIT "
                     f"directory: {Path.cwd()}"
                 )
@@ -153,8 +153,8 @@ class PreCommitHook:
         if git_setup is None:
             return
         if subprocess.run([git_setup], check=False).returncode != 0:
-            print()
-            error(
+            log("")
+            log(
                 "WARNING: The commit has been canceled because the name / email "
                 "has been changed. Please commit again."
             )
@@ -171,7 +171,7 @@ class PreCommitHook:
 
         gpgsign = self.git_config.get("commit.gpgsign", "")
         if gpgsign.lower() != "true":
-            error(
+            log(
                 "ERROR: you need to activate GPG signature with: "
                 "git config commit.gpgsign true"
             )
@@ -179,14 +179,14 @@ class PreCommitHook:
 
         gpgkey = self.git_config.get("user.signingkey", "")
         if not gpgkey:
-            error(
+            log(
                 "ERROR: you need to specify your GPG key with: "
                 "git config user.signingkey <GPG-KEY-ID>"
             )
             gpg_error = True
 
         if gpg_error:
-            print("[WARNING] You need to configure your GIT with GPG.")
+            log("[WARNING] You need to configure your GIT with GPG.")
             sys.exit(0)
 
     def update_list_files(self) -> None:
@@ -203,6 +203,11 @@ class PreCommitHook:
         result = run_git(
             "diff-index", "--cached", "--name-status", "-z", self.against, check=False
         )
+        # TODO: Git filename decoding should use os.fsdecode() You correctly use
+        # NUL-delimited Git output, but still decode the entire output as UTF-8: Git
+        # filenames can contain bytes that are not valid UTF-8. Use os.fsdecode() on
+        # individual filename records instead. This provides filesystem-compatible
+        # decoding through Python's surrogateescape handling.
         records = result.stdout.decode().split("\0")
         index = 0
         while index < len(records):
@@ -227,7 +232,7 @@ class PreCommitHook:
                 self.deleted_files.append(file)
             elif status[0] in ("A", "C", "M", "R"):
                 if not Path(file).exists():
-                    print(f"[IGNORED] {file}")
+                    log(f"[IGNORED] {file}")
                     continue
                 self.modified_files.append(file)
 
@@ -259,23 +264,21 @@ class PreCommitHook:
             printable = set(range(0x20, 0x7F)) | {0x00}
             remaining = bytes(b for b in result.stdout if b not in printable)
             if remaining:
-                error(RULE_66)
-                print("[ERROR] Attempt to add a non-ASCII file name:")
+                log(RULE_66)
+                log("[ERROR] Attempt to add a non-ASCII file name:")
                 sys.stdout.buffer.write(result.stdout)
                 sys.stdout.buffer.flush()
-                print()
-                print()
-                print(
-                    "[ERROR] non-ASCII file names can cause problems because we work "
-                )
-                print("        with people who use different operating systems. To be ")
-                print(
+                log()
+                log()
+                log("[ERROR] non-ASCII file names can cause problems because we work ")
+                log("        with people who use different operating systems. To be ")
+                log(
                     "        portable, would you please rename the non-ASCII file name "
                 )
-                print("        to an valid ASCII name with:")
-                print("        git mv nonasciifile validfilename")
-                print()
-                error(RULE_66)
+                log("        to an valid ASCII name with:")
+                log("        git mv nonasciifile validfilename")
+                log()
+                log(RULE_66)
                 sys.exit(1)
 
     def fix_glyphs(self) -> None:
@@ -302,36 +305,38 @@ class PreCommitHook:
         # Binary files are left untouched.
         glyphfix_bin = which("glyphfix")
         if glyphfix_bin is None:
-            error(f"[ERROR] glyphfix not found in {os.environ.get('PATH', '')}.")
+            log(f"[ERROR] glyphfix not found in {os.environ.get('PATH', '')}.")
             sys.exit(1)
 
         for file in self.modified_files:
+            # TODO: Check symlinks before resolving paths Currently, you resolve the
+            # path before checking whether it is a symlink:Consider a repository inside
+            # ~/src containing a staged symlink pointing outside ~/src. The resolved
+            # target will be outside the source directory, causing the entire
+            # fix_glyphs() function to return before processing the remaining files.
+            # Check whether the original path is a symlink before resolving it. Skip it
+            # with continue.
             file_resolved = Path(file).resolve()
-            # NOTE: this matches the bash condition
-            #   [[ "${file_resolved#"$src_dir"/}" != "$file_resolved" ]]
-            # which is true when the file IS inside src_dir, so the hook
-            # returns (skips) for files inside src_dir. The message text
-            # ("not inside") contradicts the condition in the original bash;
-            # the behavior is preserved here as-is.
+
             if not file_resolved.is_relative_to(src_dir):
-                print(
+                log(
                     f"[SKIP] glyphfix: Skipped because it is not "
                     f"inside {src_dir}: {file_resolved}"
                 )
                 return
 
             if file_resolved.is_relative_to(forks_dir):
-                print(f"[SKIP] glyphfix: Skipped because it is a fork: {file}")
+                log(f"[SKIP] glyphfix: Skipped because it is a fork: {file}")
                 return
 
             base_name = Path(file).name
             if base_name in ("glyphfix", "README.md"):
-                print(f"[SKIP] glyphfix: README file: {file}")
+                log(f"[SKIP] glyphfix: README file: {file}")
                 continue
 
             # Skip deleted files, symlinks, and non-regular files.
             if not Path(file).is_file() or Path(file).is_symlink():
-                print(f"[SKIP] glyphfix: Not a regular file: {file}")
+                log(f"[SKIP] glyphfix: Not a regular file: {file}")
                 continue
 
             # Binary files show '-' in the numstat output.
@@ -351,32 +356,32 @@ class PreCommitHook:
                     and numstat_fields[0] == "-"
                     and numstat_fields[1] == "-"
                 ):
-                    print(f"[SKIP] glyphfix: Binary file: {file}")
+                    log(f"[SKIP] glyphfix: Binary file: {file}")
                     continue
 
             # Avoid accidentally staging previously unstaged changes.
             if run_git("diff", "--quiet", "--", file, check=False).returncode != 0:
-                error(f"[ERROR] glyphfix: Unstaged changes detected: {file}")
+                log(f"[ERROR] glyphfix: Unstaged changes detected: {file}")
                 sys.exit(1)
 
             if subprocess.run(["trimw", file, "-o", file], check=False).returncode != 0:
-                error(f"[ERROR] trimw failed on: {file}")
+                log(f"[ERROR] trimw failed on: {file}")
                 sys.exit(1)
             else:
-                print(f"[SUCCESS] trimw: {file}")
+                log(f"[SUCCESS] trimw: {file}")
 
             if (
                 subprocess.run([glyphfix_bin, file, "-o", file], check=False).returncode
                 != 0
             ):
-                error(f"[ERROR] glyphfix failed on: {file}")
+                log(f"[ERROR] glyphfix failed on: {file}")
                 sys.exit(1)
 
             if subprocess.run(["git", "add", "--", file], check=False).returncode != 0:
-                error(f"[ERROR] Could not stage glyph-fixed file: {file}")
+                log(f"[ERROR] Could not stage glyph-fixed file: {file}")
                 sys.exit(1)
 
-            print(f"[GLYPHS FIXED] {file}")
+            log(f"[GLYPHS FIXED] {file}")
 
     def check_arch_linux(self) -> None:
         """Update and verify .SRCINFO when a PKGBUILD is present.
@@ -393,18 +398,24 @@ class PreCommitHook:
             or Path("PKGBUILD").stat().st_mtime_ns > srcinfo.stat().st_mtime_ns
         )
         if srcinfo_stale:
-            print("[INFO] Update .SRCINFO")
+            log("[INFO] Update .SRCINFO")
             with srcinfo.open("wb") as srcinfo_file:
                 subprocess.run(
-                    ["makepkg", "--printsrcinfo"],
+                    ["makepkg", "--errorsrcinfo"],
                     stdout=srcinfo_file,
                     check=True,
                 )
             srcinfo_status = run_git("status", "--porcelain", ".SRCINFO")
+            # TODO: .SRCINFO status detection is incomplete. You currently have: This
+            # does not recognize untracked or newly added .SRCINFO files (?? or A ).
+            # Consequently, generating a new .SRCINFO might not cause the hook to
+            # request another commit. Inspect the two porcelain status columns without
+            # calling .strip() first. Consider any non-space status character as a
+            # change.
             status = srcinfo_status.stdout.decode().strip()
             if status and status[0] in (" ", "M"):
                 subprocess.run(["makepkg", "--verifysource", "-f"], check=True)
-                print(
+                log(
                     "[FAILED] The .SRCINFO file has been updated successfully. "
                     "Please commit again."
                 )
@@ -423,10 +434,15 @@ class PreCommitHook:
             *args: Arguments forwarded to the pre-commit hook.
         """
         # Short-circuit: only run if the config file exists.
+        # TODO: Git worktrees are not supported Your initialization requires .git to be
+        # a directory: In Git worktrees, .git is a file pointing to the actual Git
+        # directory. The script will reject those repositories. Consider relying on git
+        # rev-parse --show-toplevel to establish that the directory is a repository
+        # instead of requiring .git to be a directory.
         if self.install_hooks_gitroot is None:
             return
         if not (self.install_hooks_gitroot / ".pre-commit-config.yaml").is_file():
-            print("[IGNORE] pre-commit (Missing: .pre-commit-config.yaml)")
+            log("[IGNORE] pre-commit (Missing: .pre-commit-config.yaml)")
             return
 
         repo_path = self.install_hooks_gitroot.resolve()
@@ -434,23 +450,23 @@ class PreCommitHook:
 
         # 1. Require the repository to be inside ~/src.
         if not repo_path.is_relative_to(src_dir):
-            print(f"[IGNORE] pre-commit (Path '{repo_path}' is outside '{src_dir}')")
+            log(f"[IGNORE] pre-commit (Path '{repo_path}' is outside '{src_dir}')")
             return
 
         # 2. Block the repository if it is inside ~/src/forks.
         if repo_path.is_relative_to(src_dir / "forks"):
-            print("[IGNORE] pre-commit (Excluded directory: forks)")
+            log("[IGNORE] pre-commit (Excluded directory: forks)")
             return
 
         # 3. Block the repository if it is inside ~/src/local.
         if repo_path.is_relative_to(src_dir / "local"):
-            print("[IGNORE] pre-commit (Excluded directory: local)")
+            log("[IGNORE] pre-commit (Excluded directory: local)")
             return
 
         # Skip if git-crypt is handling the filter.
         gitattributes = Path(".gitattributes")
         if gitattributes.is_file() and "filter=git-crypt" in gitattributes.read_text():
-            print("[IGNORE] pre-commit (git-crypt)")
+            log("[IGNORE] pre-commit (git-crypt)")
             return
 
         # File generated by pre-commit: https://pre-commit.com
@@ -470,11 +486,13 @@ class PreCommitHook:
             *args,
         ]
 
-        if os.access(INSTALL_PYTHON, os.X_OK):
-            # Both paths are absolute (INSTALL_PYTHON is a constant,
-            # pre_commit_bin comes from shutil.which), so S606 is a false
-            # positive.
-            os.execv(INSTALL_PYTHON, [INSTALL_PYTHON, "-mpre_commit", *hook_args])  # noqa: S606
+        if os.access(str(PYTHON_BIN), os.X_OK):
+            # Both paths are absolute (PYTHON_BIN is a constant, pre_commit_bin comes
+            # from shutil.which), so S606 is a false positive.
+            os.execv(  # noqa: S606
+                str(PYTHON_BIN),
+                [str(PYTHON_BIN), "-mpre_commit", *hook_args],
+            )
         else:
             os.execv(pre_commit_bin, [pre_commit_bin, *hook_args])  # noqa: S606
 
@@ -485,26 +503,35 @@ def main(hook_args: list[str]) -> None:
     Args:
         hook_args: Arguments passed to the hook by git.
     """
-    print("[HOOK] pre-commit")
-    authorinfo = run_git("var", "GIT_AUTHOR_IDENT").stdout.decode().strip()
-    print(f"[INFO] Author: {authorinfo}")
+    log("[HOOK] pre-commit")
 
+    # Pre-flight checks
+    if PYTHON_BIN is None:
+        log(f"Error: The {PYTHON_BIN} binary was not found.", file=sys.stderr)
+        sys.exit(1)
+
+    # Author
+    authorinfo = run_git("var", "GIT_AUTHOR_IDENT").stdout.strip()
+    log(f"[INFO] Author: {authorinfo}")
+
+    # Initialize PreCommitHook
     hook = PreCommitHook()
-    print("[INFO] client side pre-commit hook started")
+    log("[INFO] client side pre-commit hook started")
     hook.init()
     if not hook.init_success:
-        error("You need to run init() before main()")
+        log("You need to run init() before main()")
         sys.exit(1)
 
     # Get the current branch name.
-    current_branch = run_git("branch", "--show-current")
-    current_branch = current_branch.stdout.decode().strip()
+    current_branch = run_git("branch", "--show-current").stdout.strip()
 
     default_branch = ""
     git_default_branch = which("git-default-branch")
     if git_default_branch is not None:
-        result = subprocess.run([git_default_branch], check=False, capture_output=True)
-        default_branch = result.stdout.decode().strip()
+        result = subprocess.run(
+            [git_default_branch], check=False, capture_output=True, text=True
+        )
+        default_branch = result.stdout.strip()
 
     allow_direct_commits = os.environ.get("ALLOW_DIRECT_COMMITS", "0")
     try:
@@ -518,7 +545,7 @@ def main(hook_args: list[str]) -> None:
         and default_branch != "develop"
         and current_branch == default_branch
     ):
-        print(
+        log(
             f"Error: Direct commits to the '{current_branch}' branch are "
             "forbidden. Please use another branch.",
             file=sys.stderr,
@@ -545,9 +572,9 @@ def main(hook_args: list[str]) -> None:
 if __name__ == "__main__":
     try:
         main(sys.argv[1:])
-    except subprocess.CalledProcessError as exc:
-        error(f"Error: command failed with status {exc.returncode}: {exc.cmd}")
-        sys.exit(exc.returncode)
-    except OSError as exc:
-        error(f"Error: {exc}")
+    except subprocess.CalledProcessError as err:
+        log(f"Error: command failed with status {err.returncode}: {err.cmd}")
+        sys.exit(err.returncode)
+    except OSError as err:
+        log(f"Error: {err}")
         sys.exit(1)

@@ -153,7 +153,7 @@ When non-nil, `tab-width' is updated automatically when a major mode loads.")
 ;;; Fix indirect buffers bug
 
 ;; URL: https://lists.gnu.org/archive/html/bug-gnu-emacs/2026-08/msg00904.html
-;; Article: https://www.jamescherti.com/restore-emacs-tree-sitter-syntax-highlighting-in-indirect-buffers/
+;; Article: https://www.jamescherti.com/restore-emacs-tree-sitter-syntax-highlighting-in-indirect-buffers
 
 ;; Author: James Cherti
 ;; License: GPL
@@ -1436,7 +1436,7 @@ ARGS are the arguments passed to ORIG-FUN."
   "This function is executed right before loading modules."
   ;; pre early init
   (setq uniquify-buffer-name-style 'reverse
-        uniquify-separator "-"
+        uniquify-separator "\u2022"
 
         ;; I find the default prefix for smerge-mode C-c^ cumbersome so I have changed
         ;; it to C-cv
@@ -1943,7 +1943,7 @@ ARGS are extra arguments forwarded to ORIG-FN."
 ;; ;; Per mode
 ;; ;; Copy-paste without org-mode or markdown-mode formatting bleeding into other
 ;; ;; buffers. Alternative to: (push 'face yank-excluded-properties)
-;; ;; URL: https://www.jamescherti.com/emacs-fix-org-mode-copy-paste-yank-bleed/
+;; ;; URL: https://www.jamescherti.com/emacs-fix-org-mode-copy-paste-yank-bleed
 ;; (defun my-strip-face-properties-from-string (string)
 ;;   "Remove visual face properties from STRING."
 ;;   (remove-text-properties 0 (length string)
@@ -4764,7 +4764,7 @@ function or if an invalid choice is made."
   ;; This is excellent for source code. Code is heavily populated with
   ;; compound variable names and technical terms (e.g., filepath, buffername,
   ;; checkbox).
-  ;; URL: https://www.jamescherti.com/emacs-spell-checker-flyspell-ispell-aspell/
+  ;; URL: https://www.jamescherti.com/emacs-spell-checker-flyspell-ispell-aspell
   (make-local-variable 'ispell-extra-args)
   (dolist (item '("--run-together"
                   ;; "--ignore=2"
@@ -4778,7 +4778,7 @@ function or if an invalid choice is made."
 ;; The flyspell package is a built-in Emacs minor mode that provides on-the-fly
 ;; spell checking. It highlights misspelled words as you type, offering
 ;; interactive corrections.
-;; URL: https://www.jamescherti.com/emacs-spell-checker-flyspell-ispell-aspell/
+;; URL: https://www.jamescherti.com/emacs-spell-checker-flyspell-ispell-aspell
 (defun my-flyspell-enable-appropriate-mode ()
   "Enable the appropriate Flyspell mode based on the current major mode.
 Defers actual initialization to prevent blocking file loads."
@@ -5342,7 +5342,7 @@ adds that file to the recentf list.")
   ;; The marginalia-annotate-local-file function calls file-attributes
   ;; synchronously, which hits the disk for every visible file candidate. The
   ;; variable marginalia-remote-file-regexps prevents this for Tramp paths, but it
-  ;; does not account for slow local mounts (such as NFS, SSHFS, or WSL /mnt/
+  ;; does not account for slow local mounts (such as NFS, SSHFS, or WSL /mnt
   ;; drives). You can append your slow paths to this list to force Marginalia to
   ;; skip disk checks for them.
   (add-to-list 'marginalia-remote-file-regexps "\\`/mnt/")
