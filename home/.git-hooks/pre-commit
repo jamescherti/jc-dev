@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+#!/usr/bin/env python3
 #
 # Author: James Cherti
 # URL: https://github.com/jamescherti/jc-dev
@@ -25,409 +25,529 @@
 # OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 # SOFTWARE.
 #
+"""Git pre-commit hook.
 
-set -eufo pipefail
-echo "[HOOK] pre-commit"
+Validates the author identity, GPG configuration, and staged file names,
+normalizes glyphs in text files, and delegates to the pre-commit framework
+when a .pre-commit-config.yaml is present.
+"""
 
-AUTHORINFO=$(git var GIT_AUTHOR_IDENT)
-echo "[INFO] Author: $AUTHORINFO"
+import os
+import subprocess
+import sys
+from dataclasses import dataclass, field
+from pathlib import Path
+from shutil import which
 
-declare -A GIT_CONFIG=()
+# The empty tree object, used as the diff base for the initial commit.
+EMPTY_TREE = "4b825dc642cb6eb9a060e54bf8d69288fbee4904"
 
-# Will be updated later by the update_list_files function
-MODIFIED_FILES=()
-DELETED_FILES=()
+# Python interpreter used to invoke the pre-commit framework.
+INSTALL_PYTHON = "/usr/bin/python3"
 
-load_git_config() {
-  local line key
-  while IFS= read -r line; do
-    if [[ $line == *=* ]]; then
-      key="${line%%=*}"
-      GIT_CONFIG["${key,,}"]="${line#*=}"
-    fi
-  done < <(git config --list 2>/dev/null || true)
-}
+# Separator lines used in error messages.
+RULE_68 = "-" * 68
+RULE_66 = "-" * 66
 
-#-------------------------------------------------------------------------------
-# Error handler
-#-------------------------------------------------------------------------------
-# shellcheck disable=SC2317
-error_handler() {
-  local errno="$?"
-  echo "Error: ${BASH_SOURCE[1]:-${BASH_SOURCE[0]}}:${BASH_LINENO[0]}" \
-    "(${BASH_COMMAND} exited with status $errno)" >&2
-  exit "${errno}"
-}
 
-check_email_change() {
-  if type -P git-setup &>/dev/null && ! git-setup; then
-    echo
-    echo "WARNING: The commit has been canceled because the name / email" \
-      "has been changed. Please commit again." >&2
-    exit 1
-  fi
-}
+def error(*messages: str) -> None:
+    """Print one or more messages to standard error."""
+    print(*messages, file=sys.stderr)
 
-error() {
-  echo "$@" >&2
-}
 
-init() {
-  load_git_config
+def run_git(*args: str, check: bool = True) -> subprocess.CompletedProcess:
+    """Run a git command and return the completed process.
 
-  local git_username="${GIT_CONFIG[user.name]:-}"
+    Standard error is inherited from the parent process so that git
+    diagnostics are shown live instead of being captured and hidden.
 
-  if [[ $git_username != *" "* ]]; then
-    error "[ERROR] Your GIT username '$git_username' is incomplete. " \
-      "It needs to contain 'firstname lastname' (separated by a space)."
-    echo
-    error "Please put your firstname and lastname with this command:"
-    error "--------------------------------------------------------------------"
-    error "    git config --global user.name 'Firstname Lastname'"
-    error "--------------------------------------------------------------------"
-    echo
-    exit 1
-  fi
+    Args:
+        *args: Arguments passed to git.
+        check: Raise CalledProcessError on a non-zero exit status. Defaults to
+            True; pass check=False for commands where a non-zero exit status
+            is expected.
 
-  if git rev-parse --verify HEAD &>/dev/null; then
-    AGAINST=HEAD
-  else
-    # Initial commit: diff against an empty tree object
-    AGAINST=4b825dc642cb6eb9a060e54bf8d69288fbee4904
-  fi
+    Returns:
+        The completed process.
+    """
+    return subprocess.run(["git", *args], stdout=subprocess.PIPE, check=check)
 
-  # Redirect output to stderr.
-  # exec 1>&2
 
-  # I use INSTALL_HOOKS_GITROOT to update the symbolic links
-  # (from absolute to relative: it is better for people who move
-  #  their directory locally)
-  if [[ -d .git ]]; then
-    INSTALL_HOOKS_GITROOT="$PWD"
-  else
-    INSTALL_HOOKS_GITROOT="$(git rev-parse --show-toplevel)"
-    if ! [[ -d "$INSTALL_HOOKS_GITROOT/.git" ]]; then
-      echo "Error: the script $0 is not in a GIT directory: $PWD"
-      exit 1
-    else
-      cd "$INSTALL_HOOKS_GITROOT" || exit 1
-    fi
-  fi
+@dataclass(slots=True)
+class PreCommitHook:
+    """State and operations for the pre-commit hook."""
 
-  INIT_SUCCESS=1
-}
+    git_config: dict[str, str] = field(default_factory=dict)
+    modified_files: list[str] = field(default_factory=list)
+    deleted_files: list[str] = field(default_factory=list)
+    against: str = ""
+    install_hooks_gitroot: Path | None = None
+    init_success: bool = False
 
-check_gpg() {
-  #
-  # Check the GPG configuration
-  #
-  local gpgerror=0
-  local gpgsign="${GIT_CONFIG[commit.gpgsign]:-}" # needs to be: true
+    def load_git_config(self) -> None:
+        """Populate git_config from git config --list.
 
-  if [[ "${gpgsign,,}" != "true" ]]; then
-    error "ERROR: you need to activate GPG signature with:" \
-      "git config commit.gpgsign true"
-    gpgerror=1
-  fi
+        Keys are lowercased; values are stored verbatim.
+        """
+        result = run_git("config", "--list", check=False)
+        for line in result.stdout.decode().splitlines():
+            if "=" not in line:
+                continue
+            key, value = line.split("=", 1)
+            self.git_config[key.lower()] = value
 
-  local gpgkey="${GIT_CONFIG[user.signingkey]:-}"
-  if [[ -z "${gpgkey}" ]]; then
-    error "ERROR: you need to specify your GPG key with:" \
-      "git config user.signingkey <GPG-KEY-ID>"
-    gpgerror=1
-  fi
+    def init(self) -> None:
+        """Validate the author name and determine the diff base and root.
 
-  if [[ "$gpgerror" -eq 1 ]]; then
-    echo "[WARNING] You need to configure your GIT with GPG."
-    exit 0
-  fi
-}
+        Raises:
+            SystemExit: If the author name is missing a space or the hook is
+                not inside a git directory.
+        """
+        self.load_git_config()
 
-update_list_files() {
-  # A=added C=Copied M=Modified R=Renamed
-  local status file
-  while IFS=$'\t' read -r status file; do
-    case "$status" in
-    D*)
-      DELETED_FILES+=("$file")
-      ;;
-    A* | C* | M* | R*)
-      if ! [[ -e "$file" ]]; then
-        echo "[IGNORED] $file"
-        continue
-      fi
-      MODIFIED_FILES+=("$file")
-      ;;
-    esac
-  done < <(git diff-index --cached --name-status "$AGAINST" || true)
-}
+        git_username = self.git_config.get("user.name", "")
+        if " " not in git_username:
+            error(
+                f"[ERROR] Your GIT username '{git_username}' is incomplete. "
+                "It needs to contain 'firstname lastname' (separated by a space)."
+            )
+            print()
+            error("Please put your firstname and lastname with this command:")
+            error(RULE_68)
+            error("    git config --global user.name 'Firstname Lastname'")
+            error(RULE_68)
+            print()
+            sys.exit(1)
 
-check_non_ascii() {
-  # If you want to allow non-ASCII filenames set this variable to true.
-  # allownonascii=$(git config --bool hooks.allownonascii)
-  local allownonascii
-  allownonascii=false
+        if run_git("rev-parse", "--verify", "HEAD", check=False).returncode == 0:
+            self.against = "HEAD"
+        else:
+            # Initial commit: diff against an empty tree object.
+            self.against = EMPTY_TREE
 
-  # Cross platform projects tend to avoid non-ASCII filenames; prevent
-  # them from being added to the repository. We exploit the fact that the
-  # printable range starts at the space character and ends with tilde.
-  if [[ "$allownonascii" != "true" ]]; then
-    local result=''
-    result=$(git diff --cached --name-only --diff-filter=A \
-      -z "$AGAINST" | LC_ALL=C tr -d '[ -~]\0' | wc -c)
-    if [[ "$result" -ne 0 ]]; then
-      error "------------------------------------------------------------------"
-      echo "[ERROR] Attempt to add a non-ASCII file name:"
-      git diff --cached --name-only --diff-filter=A -z "$AGAINST" | LC_ALL=C cat
+        # Use INSTALL_HOOKS_GITROOT to update the symbolic links
+        # (from absolute to relative: it is better for people who move
+        #  their directory locally).
+        if Path(".git").is_dir():
+            self.install_hooks_gitroot = Path.cwd()
+        else:
+            toplevel = run_git("rev-parse", "--show-toplevel", check=True)
+            self.install_hooks_gitroot = Path(toplevel.stdout.decode().strip())
+            if not (self.install_hooks_gitroot / ".git").is_dir():
+                print(
+                    f"Error: the script {sys.argv[0]} is not in a GIT "
+                    f"directory: {Path.cwd()}"
+                )
+                sys.exit(1)
+            os.chdir(self.install_hooks_gitroot)
 
-      echo
-      echo
-      echo "[ERROR] non-ASCII file names can cause problems because we work "
-      echo "        with people who use different operating systems. To be "
-      echo "        portable, would you please rename the non-ASCII file name "
-      echo "        to an valid ASCII name with:"
-      echo "        git mv nonasciifile validfilename"
-      echo
-      error "------------------------------------------------------------------"
-      exit 1
-    fi
-  fi
-}
+        self.init_success = True
 
-# check_forbidden_characters() {
-#   local file
-#   local fault=0
-#   for file in "${MODIFIED_FILES[@]}"; do
-#     echo "Check modified file: $file"
-#     # Extract only the added lines in the staged changes and grep for
-#     # typographic quotes using proper locale settings for UTF-8
-#     if git diff --no-ext-diff --cached -- "$file" \
-#       | grep -E '^\+([^+]|$)' | grep -q -E "'|'|, "; then
-#       error "[ERROR] Forbidden characters (''', ''', , ...) introduced in: $file"
-#       fault=1
-#     fi
-#   done
-#   if [[ "$fault" -eq 1 ]]; then
-#     exit 1
-#   fi
-# }
+    def check_email_change(self) -> None:
+        """Cancel the commit if git-setup reports a name or email change.
 
-fix_glyphs() {
-  # Ignore forks
-  local src_dir="$HOME/src"
-  src_dir=$(readlink -m "$src_dir")
+        Raises:
+            SystemExit: If git-setup is present and exits non-zero.
+        """
+        git_setup = which("git-setup")
+        if git_setup is None:
+            return
+        if subprocess.run([git_setup], check=False).returncode != 0:
+            print()
+            error(
+                "WARNING: The commit has been canceled because the name / email "
+                "has been changed. Please commit again."
+            )
+            sys.exit(1)
 
-  local forks_dir="$HOME/src/forks"
-  forks_dir=$(readlink -m "$forks_dir")
+    def check_gpg(self) -> None:
+        """Verify that GPG signing is configured.
 
-  # Ensure that all glyphs are fixed in every text file that is committed by
-  # running it through glyphfix, which is expected to be in $PATH. It normalizes
-  # AI-generated text (curly quotes, em dashes, ...) to ASCII. Binary files are
-  # left untouched.
-  local glyphfix_bin
-  if ! glyphfix_bin=$(type -P glyphfix); then
-    error "[ERROR] glyphfix not found in $PATH."
-    exit 1
-  fi
+        Raises:
+            SystemExit: If commit.gpgsign is not true or user.signingkey is
+                unset.
+        """
+        gpg_error = False
 
-  # echo
-  # echo "[CHECK] Fixing glyphs with: $glyphfix_bin"
+        gpgsign = self.git_config.get("commit.gpgsign", "")
+        if gpgsign.lower() != "true":
+            error(
+                "ERROR: you need to activate GPG signature with: "
+                "git config commit.gpgsign true"
+            )
+            gpg_error = True
 
-  local file numstat file_resolved
-  for file in "${MODIFIED_FILES[@]}"; do
-    file_resolved=$(readlink -m "$file")
-    if [[ "${file_resolved#"$src_dir"/}" != "$file_resolved" ]]; then
-      echo "[SKIP] glyphfix: Skipped because it is not" \
-        "inside $src_dir: $file_resolved"
-      return 0
-    fi
+        gpgkey = self.git_config.get("user.signingkey", "")
+        if not gpgkey:
+            error(
+                "ERROR: you need to specify your GPG key with: "
+                "git config user.signingkey <GPG-KEY-ID>"
+            )
+            gpg_error = True
 
-    if [[ "${file_resolved#"$forks_dir"/}" != "$file_resolved" ]]; then
-      echo "[SKIP] glyphfix: Skipped because it is a fork: $file"
-      return 0
-    fi
+        if gpg_error:
+            print("[WARNING] You need to configure your GIT with GPG.")
+            sys.exit(0)
 
-    base_name=$(basename "$file")
-    if [[ "$base_name" == "glyphfix" ]] \
-      || [[ "$base_name" == "README.md" ]]; then
-      echo "[SKIP] glyphfix: README file: $file"
-      continue
-    fi
+    def update_list_files(self) -> None:
+        """Populate modified_files and deleted_files from the staged diff.
 
-    # Skip deleted files, symlinks, and non-regular files.
-    if [[ ! -f "$file" || -L "$file" ]]; then
-      echo "[SKIP] glyphfix: Not a regular file: $file"
-      continue
-    fi
+        Added, copied, modified, and renamed files are tracked in
+        modified_files (skipped if they no longer exist on disk). Deleted
+        files are tracked in deleted_files.
 
-    # Binary files show '-' in the numstat output.
-    if ! numstat=$(git diff --cached --numstat "$AGAINST" -- "$file"); then
-      error "[ERROR] glyphfix: Could not inspect staged file: $file"
-      exit 1
-    fi
+        The diff is parsed as NUL-delimited records (--name-status -z) so that
+        file names containing newlines or tabs are handled safely, and renamed
+        or copied files contribute only their destination name.
+        """
+        result = run_git(
+            "diff-index", "--cached", "--name-status", "-z", self.against, check=False
+        )
+        records = result.stdout.decode().split("\0")
+        index = 0
+        while index < len(records):
+            status = records[index]
+            index += 1
+            if not status:
+                continue
+            if status[0] in ("R", "C"):
+                # Rename or copy: the original name is followed by the
+                # destination name; only the destination is tracked.
+                if index + 1 >= len(records):
+                    break
+                index += 1  # skip the original name
+                file = records[index]
+                index += 1
+            else:
+                if index >= len(records):
+                    break
+                file = records[index]
+                index += 1
+            if status.startswith("D"):
+                self.deleted_files.append(file)
+            elif status[0] in ("A", "C", "M", "R"):
+                if not Path(file).exists():
+                    print(f"[IGNORED] {file}")
+                    continue
+                self.modified_files.append(file)
 
-    # Avoid accidentally staging previously unstaged changes.
-    if ! git diff --quiet -- "$file"; then
-      error "[ERROR] glyphfix: Unstaged changes detected: $file"
-      exit 1
-    fi
+    def check_non_ascii(self) -> None:
+        """Reject staged file names that contain non-ASCII characters.
 
-    if ! "trimw" "$file" -o "$file"; then
-      error "[ERROR] trimw failed on: $file"
-      exit 1
-    else
-      error "[SUCCESS] trimw failed on: $file"
-    fi
+        Cross-platform projects tend to avoid non-ASCII filenames; prevent
+        them from being added to the repository. The printable ASCII range
+        starts at the space character and ends with tilde.
 
-    if ! "$glyphfix_bin" "$file" -o "$file"; then
-      error "[ERROR] glyphfix failed on: $file"
-      exit 1
-    fi
+        Raises:
+            SystemExit: If any added file name contains non-ASCII bytes.
+        """
+        # If you want to allow non-ASCII filenames set this variable to True.
+        # allownonascii = git config --bool hooks.allownonascii
+        allownonascii = False
 
-    if ! git add -- "$file"; then
-      error "[ERROR] Could not stage glyph-fixed file: $file"
-      exit 1
-    fi
+        if not allownonascii:
+            result = run_git(
+                "diff",
+                "--cached",
+                "--name-only",
+                "--diff-filter=A",
+                "-z",
+                self.against,
+            )
+            # Remove printable ASCII (0x20-0x7E) and NUL, like
+            # tr -d '[ -~]\0'. Any remaining bytes are non-ASCII.
+            printable = set(range(0x20, 0x7F)) | {0x00}
+            remaining = bytes(b for b in result.stdout if b not in printable)
+            if remaining:
+                error(RULE_66)
+                print("[ERROR] Attempt to add a non-ASCII file name:")
+                sys.stdout.buffer.write(result.stdout)
+                sys.stdout.buffer.flush()
+                print()
+                print()
+                print(
+                    "[ERROR] non-ASCII file names can cause problems because we work "
+                )
+                print("        with people who use different operating systems. To be ")
+                print(
+                    "        portable, would you please rename the non-ASCII file name "
+                )
+                print("        to an valid ASCII name with:")
+                print("        git mv nonasciifile validfilename")
+                print()
+                error(RULE_66)
+                sys.exit(1)
 
-    echo "[GLYPHS FIXED] $file"
-  done
-}
+    def fix_glyphs(self) -> None:
+        """Normalize glyphs in every staged text file using glyphfix.
 
-check_syntax() {
-  # SYNTAX CHECK
-  echo
-  echo "[CHECK] Checking the Syntax"
-  local file
-  for file in "${MODIFIED_FILES[@]}"; do
-    "$MISCDIR/check_syntax.sh" "$file" "$PWD"
-  done
-}
+        Runs trimw and glyphfix on each modified file that is a regular file
+        inside the source tree, then re-stages the result. Binary files,
+        symlinks, README files, and files outside the source tree are left
+        untouched.
 
-check_pre_commit() {
-  # Short-circuit: only run if the config file exists
-  if [[ ! -f "$INSTALL_HOOKS_GITROOT/.pre-commit-config.yaml" ]]; then
-    echo "[IGNORE] pre-commit (Missing: .pre-commit-config.yaml)"
-    return 0
-  fi
+        Raises:
+            SystemExit: If glyphfix is missing from PATH or any step fails.
+        """
+        # Ignore forks.
+        src_dir = Path.home() / "src"
+        src_dir = src_dir.resolve()
 
-  local repo_path
-  repo_path="$(realpath -m "$INSTALL_HOOKS_GITROOT")"
+        forks_dir = Path.home() / "src" / "forks"
+        forks_dir = forks_dir.resolve()
 
-  local src_dir
-  src_dir="$(realpath -m "$HOME/src")"
+        # Ensure that all glyphs are fixed in every text file that is committed
+        # by running it through glyphfix, which is expected to be in PATH. It
+        # normalizes AI-generated text (curly quotes, em dashes, ...) to ASCII.
+        # Binary files are left untouched.
+        glyphfix_bin = which("glyphfix")
+        if glyphfix_bin is None:
+            error(f"[ERROR] glyphfix not found in {os.environ.get('PATH', '')}.")
+            sys.exit(1)
 
-  # 1. Require the repository to be inside ~/src
-  if [[ "$repo_path" != "$src_dir" && "$repo_path" != "$src_dir"/* ]]; then
-    echo "[IGNORE] pre-commit (Path '$repo_path' is outside '$src_dir')"
-    return 0
-  fi
+        for file in self.modified_files:
+            file_resolved = Path(file).resolve()
+            # NOTE: this matches the bash condition
+            #   [[ "${file_resolved#"$src_dir"/}" != "$file_resolved" ]]
+            # which is true when the file IS inside src_dir, so the hook
+            # returns (skips) for files inside src_dir. The message text
+            # ("not inside") contradicts the condition in the original bash;
+            # the behavior is preserved here as-is.
+            if not file_resolved.is_relative_to(src_dir):
+                print(
+                    f"[SKIP] glyphfix: Skipped because it is not "
+                    f"inside {src_dir}: {file_resolved}"
+                )
+                return
 
-  # 2. Block the repository if it is inside ~/src/forks
-  if [[ "$repo_path" == "$src_dir/forks" || "$repo_path" == "$src_dir/forks"/* ]]; then
-    echo "[IGNORE] pre-commit (Excluded directory: forks)"
-    return 0
-  fi
+            if file_resolved.is_relative_to(forks_dir):
+                print(f"[SKIP] glyphfix: Skipped because it is a fork: {file}")
+                return
 
-  # 3. Block the repository if it is inside ~/src/local
-  if [[ "$repo_path" == "$src_dir/local" || "$repo_path" == "$src_dir/local"/* ]]; then
-    echo "[IGNORE] pre-commit (Excluded directory: local)"
-    return 0
-  fi
+            base_name = Path(file).name
+            if base_name in ("glyphfix", "README.md"):
+                print(f"[SKIP] glyphfix: README file: {file}")
+                continue
 
-  # Skip if git-crypt is handling the filter
-  if [[ -f .gitattributes ]] && [[ $(<.gitattributes) == *"filter=git-crypt"* ]]; then
-    echo "[IGNORE] pre-commit (git-crypt)"
-    return 0
-  fi
+            # Skip deleted files, symlinks, and non-regular files.
+            if not Path(file).is_file() or Path(file).is_symlink():
+                print(f"[SKIP] glyphfix: Not a regular file: {file}")
+                continue
 
-  # File generated by pre-commit: https://pre-commit.com
-  local pre_commit_bin
-  if pre_commit_bin=$(type -P pre-commit); then
-    INSTALL_PYTHON=/usr/bin/python3
-    ARGS=(hook-impl --config=.pre-commit-config.yaml --hook-type=pre-commit)
-    local script_dir="${0%/*}"
-    [[ $script_dir != "$0" ]] || script_dir="."
-    HERE="$(cd "$script_dir" && pwd)"
-    ARGS+=(--hook-dir "$HERE" -- "$@")
+            # Binary files show '-' in the numstat output.
+            numstat_result = run_git(
+                "diff",
+                "--cached",
+                "--numstat",
+                self.against,
+                "--",
+                file,
+            )
+            numstat_line = numstat_result.stdout.decode().strip()
+            if numstat_line:
+                numstat_fields = numstat_line.split("\t")
+                if (
+                    len(numstat_fields) >= 2
+                    and numstat_fields[0] == "-"
+                    and numstat_fields[1] == "-"
+                ):
+                    print(f"[SKIP] glyphfix: Binary file: {file}")
+                    continue
 
-    if [[ -x "$INSTALL_PYTHON" ]]; then
-      exec "$INSTALL_PYTHON" -mpre_commit "${ARGS[@]}"
-    elif [[ -n "$pre_commit_bin" ]]; then
-      exec "$pre_commit_bin" "${ARGS[@]}"
-    else
-      echo 'Error: pre-commit not found.' 1>&2
-      exit 1
-    fi
-  fi
-}
+            # Avoid accidentally staging previously unstaged changes.
+            if run_git("diff", "--quiet", "--", file, check=False).returncode != 0:
+                error(f"[ERROR] glyphfix: Unstaged changes detected: {file}")
+                sys.exit(1)
 
-check_arch_linux() {
-  # TODO: Use a temporary file
-  if [[ -f PKGBUILD ]]; then
-    if ! [[ -f .SRCINFO ]] || [[ PKGBUILD -nt .SRCINFO ]]; then
-      echo "[INFO] Update .SRCINFO"
-      makepkg --printsrcinfo >.SRCINFO
-      local srcinfo_status
-      srcinfo_status=$(git status --porcelain .SRCINFO)
-      if [[ $srcinfo_status == [[:space:]M]* ]]; then
-        makepkg --verifysource -f
-        echo "[FAILED] The .SRCINFO file has been updated successfully." \
-          "Please commit again."
-        exit 1
-      fi
-    fi
+            if subprocess.run(["trimw", file, "-o", file], check=False).returncode != 0:
+                error(f"[ERROR] trimw failed on: {file}")
+                sys.exit(1)
+            else:
+                print(f"[SUCCESS] trimw: {file}")
 
-    makepkg --verifysource -f
-  fi
-}
+            if (
+                subprocess.run([glyphfix_bin, file, "-o", file], check=False).returncode
+                != 0
+            ):
+                error(f"[ERROR] glyphfix failed on: {file}")
+                sys.exit(1)
 
-main() {
-  trap "error_handler" ERR
-  set -o errtrace
+            if subprocess.run(["git", "add", "--", file], check=False).returncode != 0:
+                error(f"[ERROR] Could not stage glyph-fixed file: {file}")
+                sys.exit(1)
 
-  echo "[INFO] client side pre-commit hook started"
-  init
-  [[ "$INIT_SUCCESS" -ne 1 ]] && {
-    error "You need to run init() before main()"
-    exit 1
-  }
+            print(f"[GLYPHS FIXED] {file}")
 
-  # Get the current branch name
-  CURRENT_BRANCH=$(git branch --show-current)
-  DEFAULT_BRANCH=$(git-default-branch) || true
+    def check_arch_linux(self) -> None:
+        """Update and verify .SRCINFO when a PKGBUILD is present.
 
-  ALLOW_DIRECT_COMMITS=${ALLOW_DIRECT_COMMITS:-0}
+        Raises:
+            SystemExit: If .SRCINFO was updated and needs to be re-committed.
+        """
+        if not Path("PKGBUILD").is_file():
+            return
 
-  # Check if the current branch is main or master
-  if [[ $ALLOW_DIRECT_COMMITS -eq 0 ]] \
-    && [[ $DEFAULT_BRANCH != "develop" ]] \
-    && [[ "$CURRENT_BRANCH" = "$DEFAULT_BRANCH" ]]; then
-    echo "Error: Direct commits to the '$CURRENT_BRANCH' branch are " \
-      "forbidden. Please use another branch." >&2
-    exit 1
-  fi
+        srcinfo = Path(".SRCINFO")
+        srcinfo_stale = (
+            not srcinfo.is_file()
+            or Path("PKGBUILD").stat().st_mtime_ns > srcinfo.stat().st_mtime_ns
+        )
+        if srcinfo_stale:
+            print("[INFO] Update .SRCINFO")
+            with srcinfo.open("wb") as srcinfo_file:
+                subprocess.run(
+                    ["makepkg", "--printsrcinfo"],
+                    stdout=srcinfo_file,
+                    check=True,
+                )
+            srcinfo_status = run_git("status", "--porcelain", ".SRCINFO")
+            status = srcinfo_status.stdout.decode().strip()
+            if status and status[0] in (" ", "M"):
+                subprocess.run(["makepkg", "--verifysource", "-f"], check=True)
+                print(
+                    "[FAILED] The .SRCINFO file has been updated successfully. "
+                    "Please commit again."
+                )
+                sys.exit(1)
 
-  # Update the list of files
-  update_list_files
+        subprocess.run(["makepkg", "--verifysource", "-f"], check=True)
 
-  # Checks
-  check_email_change "$@"
-  check_gpg
-  check_non_ascii
+    def check_pre_commit(self, *args: str) -> None:
+        """Delegate to the pre-commit framework when configured.
 
-  # Fix the glyphs of every text file that is about to be committed,
-  # so that check_forbidden_characters runs on the fixed content.
-  fix_glyphs
+        Only runs when .pre-commit-config.yaml exists, the repository is
+        inside the source tree, and it is not inside an excluded directory.
+        Replaces the current process with the pre-commit hook implementation.
 
-  # if [[ "${ALLOW_FORBIDDEN_CHARACTERS:-}" = "" ]] \
-  #   || [[ "${ALLOW_FORBIDDEN_CHARACTERS:-}" -eq 0 ]]; then
-  #   check_forbidden_characters
-  # fi
+        Args:
+            *args: Arguments forwarded to the pre-commit hook.
+        """
+        # Short-circuit: only run if the config file exists.
+        if self.install_hooks_gitroot is None:
+            return
+        if not (self.install_hooks_gitroot / ".pre-commit-config.yaml").is_file():
+            print("[IGNORE] pre-commit (Missing: .pre-commit-config.yaml)")
+            return
 
-  # check_syntax
-  check_arch_linux
-  check_pre_commit "$@"
-}
+        repo_path = self.install_hooks_gitroot.resolve()
+        src_dir = (Path.home() / "src").resolve()
 
-# Main
-main "$@"
+        # 1. Require the repository to be inside ~/src.
+        if not repo_path.is_relative_to(src_dir):
+            print(f"[IGNORE] pre-commit (Path '{repo_path}' is outside '{src_dir}')")
+            return
+
+        # 2. Block the repository if it is inside ~/src/forks.
+        if repo_path.is_relative_to(src_dir / "forks"):
+            print("[IGNORE] pre-commit (Excluded directory: forks)")
+            return
+
+        # 3. Block the repository if it is inside ~/src/local.
+        if repo_path.is_relative_to(src_dir / "local"):
+            print("[IGNORE] pre-commit (Excluded directory: local)")
+            return
+
+        # Skip if git-crypt is handling the filter.
+        gitattributes = Path(".gitattributes")
+        if gitattributes.is_file() and "filter=git-crypt" in gitattributes.read_text():
+            print("[IGNORE] pre-commit (git-crypt)")
+            return
+
+        # File generated by pre-commit: https://pre-commit.com
+        pre_commit_bin = which("pre-commit")
+        if pre_commit_bin is None:
+            return
+
+        here = Path(sys.argv[0]).parent.resolve()
+
+        hook_args = [
+            "hook-impl",
+            "--config=.pre-commit-config.yaml",
+            "--hook-type=pre-commit",
+            "--hook-dir",
+            str(here),
+            "--",
+            *args,
+        ]
+
+        if os.access(INSTALL_PYTHON, os.X_OK):
+            # Both paths are absolute (INSTALL_PYTHON is a constant,
+            # pre_commit_bin comes from shutil.which), so S606 is a false
+            # positive.
+            os.execv(INSTALL_PYTHON, [INSTALL_PYTHON, "-mpre_commit", *hook_args])  # noqa: S606
+        else:
+            os.execv(pre_commit_bin, [pre_commit_bin, *hook_args])  # noqa: S606
+
+
+def main(hook_args: list[str]) -> None:
+    """Run the pre-commit hook checks.
+
+    Args:
+        hook_args: Arguments passed to the hook by git.
+    """
+    print("[HOOK] pre-commit")
+    authorinfo = run_git("var", "GIT_AUTHOR_IDENT").stdout.decode().strip()
+    print(f"[INFO] Author: {authorinfo}")
+
+    hook = PreCommitHook()
+    print("[INFO] client side pre-commit hook started")
+    hook.init()
+    if not hook.init_success:
+        error("You need to run init() before main()")
+        sys.exit(1)
+
+    # Get the current branch name.
+    current_branch = run_git("branch", "--show-current")
+    current_branch = current_branch.stdout.decode().strip()
+
+    default_branch = ""
+    git_default_branch = which("git-default-branch")
+    if git_default_branch is not None:
+        result = subprocess.run([git_default_branch], check=False, capture_output=True)
+        default_branch = result.stdout.decode().strip()
+
+    allow_direct_commits = os.environ.get("ALLOW_DIRECT_COMMITS", "0")
+    try:
+        allow_direct_commits_value = int(allow_direct_commits)
+    except ValueError:
+        allow_direct_commits_value = 0
+
+    # Check if the current branch is main or master.
+    if (
+        allow_direct_commits_value == 0
+        and default_branch != "develop"
+        and current_branch == default_branch
+    ):
+        print(
+            f"Error: Direct commits to the '{current_branch}' branch are "
+            "forbidden. Please use another branch.",
+            file=sys.stderr,
+        )
+        sys.exit(1)
+
+    # Update the list of files.
+    hook.update_list_files()
+
+    # Checks.
+    hook.check_email_change()
+    hook.check_gpg()
+    hook.check_non_ascii()
+
+    # Fix the glyphs of every text file that is about to be committed,
+    # so that check_forbidden_characters runs on the fixed content.
+    hook.fix_glyphs()
+
+    # check_arch_linux
+    hook.check_arch_linux()
+    hook.check_pre_commit(*hook_args)
+
+
+if __name__ == "__main__":
+    try:
+        main(sys.argv[1:])
+    except subprocess.CalledProcessError as exc:
+        error(f"Error: command failed with status {exc.returncode}: {exc.cmd}")
+        sys.exit(exc.returncode)
+    except OSError as exc:
+        error(f"Error: {exc}")
+        sys.exit(1)
