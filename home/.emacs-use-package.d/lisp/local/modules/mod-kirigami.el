@@ -35,12 +35,7 @@
 
 (setq kirigami-enhance-outline-open t
       kirigami-enhance-outline-close-all t
-      kirigami-preserve-visual-position nil
-
-      kirigami-menu-bar-label "Folds"
-      kirigami-context-menu-label "Contextual folds"
-      kirigami-show-menu-bar t
-      kirigami-show-context-menu t)
+      kirigami-preserve-visual-position t)
 
 ;; Important for kirigami jump to load
 ;; Copied/pasted from le-kirigami

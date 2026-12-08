@@ -2643,6 +2643,9 @@ generally one of the lines that are folded."
   ;; ignored.
   (let ((buffer-name (buffer-name)))
     (cond
+     ((bound-and-true-p gptel-mode)
+      "c:gptel")
+
      ;; Temporary / Popup Buffers to Ignore
      ;; ((or
      ;;   (string= buffer-name " *transient*")
