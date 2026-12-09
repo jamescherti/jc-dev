@@ -602,7 +602,6 @@ snippet daemonreload
 - name: Systemd daemon-reload
   ansible.builtin.systemd:
     daemon_reload: true
-  when: ${1:REG}.changed
 endsnippet
 
 snippet restart

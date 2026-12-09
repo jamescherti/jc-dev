@@ -1905,40 +1905,42 @@ ARGS are the arguments passed to ORIG-FUN."
 
 ;;; Clipboard: Invisible text
 
-;; Remove invisible characters from strings before sending them to the OS. Emacs
-;; keeps the full string with text properties inside its own kill ring, while
-;; external applications receive only the visible characters.
-(defun my/strip-invisible-text (text)
-  "Return TEXT with invisible characters removed.
-TEXT is the string to filter."
-  (with-temp-buffer
-    (insert text)
-    ;; Iterate backward from point-max to point-min so deleting a character does
-    ;; not shift the buffer positions of remaining characters to inspect.
-    (let ((pos-index (point-max)))
-      (while (> pos-index (point-min))
-        (setq pos-index (1- pos-index))
-        (when (invisible-p pos-index)
-          (delete-region pos-index (1+ pos-index)))))
-    (buffer-string)))
+;; TODO fix the fact that links cannot be copied in markdown
 
-;; Wrapper used when a clipboard package (such as xclip or clipetty in tmux) has
-;; already set `interprogram-cut-function' to a custom handler.
-(defun my/filter-clipboard-invisible (orig-fn text &rest args)
-  "Pass only visible characters of TEXT to ORIG-FN.
-ORIG-FN is the clipboard function being advised.
-ARGS are extra arguments forwarded to ORIG-FN."
-  (apply orig-fn (my/strip-invisible-text text) args))
-
-;; Advise the existing `interprogram-cut-function' if one is active (common in
-;; terminal/tmux setups), or fall back to wrapping `gui-select-text' for GUI
-;; sessions where `interprogram-cut-function' may not yet be populated.
-(if interprogram-cut-function
-    (advice-add interprogram-cut-function :around
-                #'my/filter-clipboard-invisible)
-  (setq interprogram-cut-function
-        (lambda (text)
-          (gui-select-text (my/strip-invisible-text text)))))
+;; ;; Remove invisible characters from strings before sending them to the OS. Emacs
+;; ;; keeps the full string with text properties inside its own kill ring, while
+;; ;; external applications receive only the visible characters.
+;; (defun my/strip-invisible-text (text)
+;;   "Return TEXT with invisible characters removed.
+;; TEXT is the string to filter."
+;;   (with-temp-buffer
+;;     (insert text)
+;;     ;; Iterate backward from point-max to point-min so deleting a character does
+;;     ;; not shift the buffer positions of remaining characters to inspect.
+;;     (let ((pos-index (point-max)))
+;;       (while (> pos-index (point-min))
+;;         (setq pos-index (1- pos-index))
+;;         (when (invisible-p pos-index)
+;;           (delete-region pos-index (1+ pos-index)))))
+;;     (buffer-string)))
+;;
+;; ;; Wrapper used when a clipboard package (such as xclip or clipetty in tmux) has
+;; ;; already set `interprogram-cut-function' to a custom handler.
+;; (defun my/filter-clipboard-invisible (orig-fn text &rest args)
+;;   "Pass only visible characters of TEXT to ORIG-FN.
+;; ORIG-FN is the clipboard function being advised.
+;; ARGS are extra arguments forwarded to ORIG-FN."
+;;   (apply orig-fn (my/strip-invisible-text text) args))
+;;
+;; ;; Advise the existing `interprogram-cut-function' if one is active (common in
+;; ;; terminal/tmux setups), or fall back to wrapping `gui-select-text' for GUI
+;; ;; sessions where `interprogram-cut-function' may not yet be populated.
+;; (if interprogram-cut-function
+;;     (advice-add interprogram-cut-function :around
+;;                 #'my/filter-clipboard-invisible)
+;;   (setq interprogram-cut-function
+;;         (lambda (text)
+;;           (gui-select-text (my/strip-invisible-text text)))))
 
 ;; ;; Per mode
 ;; ;; Copy-paste without org-mode or markdown-mode formatting bleeding into other
