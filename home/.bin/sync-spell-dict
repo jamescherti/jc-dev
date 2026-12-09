@@ -65,7 +65,7 @@ TMP_OUT=$(mktemp)
 ATEXIT_DONE=0
 atexit() {
   local errno="$?"
-  trap - EXIT INT TERM HUP QUIT ABRT
+  trap - EXIT
   if [[ "$ATEXIT_DONE" -eq 0 ]]; then
     if [[ -f "$TMP_FILE" ]]; then
       rm -f "$TMP_FILE" || true
@@ -79,7 +79,13 @@ atexit() {
   fi
   exit "$errno"
 }
-trap 'atexit' EXIT INT TERM HUP QUIT ABRT
+
+trap 'atexit' EXIT
+trap 'exit 129' HUP
+trap 'exit 130' INT
+trap 'exit 131' QUIT
+trap 'exit 134' ABRT
+trap 'exit 143' TERM
 
 #-------------------------------------------------------------------------------
 # Get Mozilla dictionaries paths

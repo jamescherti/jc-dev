@@ -194,18 +194,28 @@ run_checks() {
   done
 }
 
+TMP_FILE=""
 atexit() {
   local errno="$?"
-  trap - EXIT INT TERM HUP QUIT ABRT
-  rm -f -- "$TMP_FILE" || :
+  trap - EXIT
+  if [[ $TMP_FILE != "" ]]; then
+    rm -f -- "$TMP_FILE" || :
+    TMP_FILE=""
+  fi
   exit "$errno"
 }
+
+trap 'atexit' EXIT
+trap 'exit 129' HUP
+trap 'exit 130' INT
+trap 'exit 131' QUIT
+trap 'exit 134' ABRT
+trap 'exit 143' TERM
 
 main() {
   run_checks "$@"
 
   TMP_FILE=$(mktemp)
-  trap 'atexit' EXIT INT TERM HUP QUIT ABRT
 
   run_markdown_ls "$@" >"$TMP_FILE"
 

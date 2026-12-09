@@ -36,7 +36,7 @@ FD_TMP_FILE=$(mktemp) || return 1
 # shellcheck disable=SC2329
 atexit() {
   local errno="$?"
-  trap - EXIT INT TERM HUP QUIT ABRT
+  trap - EXIT
   if [[ "$ATEXIT_DONE" -eq 0 ]]; then
     ATEXIT_DONE=1
 
@@ -156,7 +156,12 @@ fd_delete() {
 }
 
 main() {
-  trap 'atexit' EXIT INT TERM HUP QUIT ABRT
+  trap 'atexit' EXIT
+  trap 'exit 129' HUP
+  trap 'exit 130' INT
+  trap 'exit 131' QUIT
+  trap 'exit 134' ABRT
+  trap 'exit 143' TERM
 
   # REmoved:#$|
   FD_CUSTOM_DIR="$HOME"

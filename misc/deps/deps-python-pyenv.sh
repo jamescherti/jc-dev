@@ -69,7 +69,7 @@ rm -f "$REQUIREMENTS_LOG"
 
 atexit() {
   local errno="$?"
-  trap - EXIT INT TERM HUP QUIT ABRT
+  trap - EXIT
   if [[ "$ATEXIT_DONE" -eq 0 ]]; then
     if [[ -f "$REQUIREMENTS_LOG" ]]; then
       sort <"$REQUIREMENTS_LOG" | uniq >"$REQUIREMENTS_LOG.new"
@@ -89,7 +89,12 @@ atexit() {
 }
 
 init() {
-  trap 'atexit' EXIT INT TERM HUP QUIT ABRT
+  trap 'atexit' EXIT
+  trap 'exit 129' HUP
+  trap 'exit 130' INT
+  trap 'exit 131' QUIT
+  trap 'exit 134' ABRT
+  trap 'exit 143' TERM
 
   if ! [[ -f "$PYTHON_VENV_DIR/bin/activate" ]]; then
     rm -fr "$PYTHON_VENV_DIR"
