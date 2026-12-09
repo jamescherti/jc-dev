@@ -2,23 +2,23 @@
  ;; Forks
  ;;-----------------------------------------------------------------------------
  ;; RSS commits of maintained packages
- ("evil" . "6a3e1ddd04ac504a016590940d0af2a3361b9efd") ; RSS COMMITS
+ ("evil" . "76e094309f615594ced89afa7b32c2051715b402") ; RSS COMMITS
  ("yasnippet" . "c1e6ff23e9af16b856c88dfaab9d3ad7b746ad37") ; RSS COMMITS
 
  ;; @jamescherti forks of maintained packages
  ("straight.el" . "ff4f9b1a658fef4edcaf44a0be0326f1e609dc9a")
  ("dtrt-indent" . "8402da6bcc288709366e0b589fa79e744e877788") ; 1.27 | RSS RELEASE
- ("diff-hl" . "c9ecc496e6638552be7a52c690e5ff62565130c8") ; TODO add to RSS
+ ("diff-hl" . "c86eed5708985e8e1847524f00b42cbbf37a8fea") ; TODO add to RSS
  ("evil-collection" . "e3f70c513585086ad83e245829e1de8f72f2de26") ; 3.0.3 add to RSS
  ("embark" . "d9ee7346b3f9217d8a0f24d3477c33f450c77385") ; 1.2 | RSS RELEASE
  ("evil-matchit" . "9b5218f3ec7f3387ecbc975384e99626b7583688") ; 5.0.7 | RSS RELEASE
- ("apheleia" . "664fcfd3ec8f868169609c03ca3f8e54d897c27a") ; v4.6.0 | RSS RELEASE
- ("package-lint" . "35996f478d81e51dae4fa30d051f741895d07399")
+ ("apheleia" . "51441d6b2050f6dc023aa2764da212a5ba787aaa") ; v4.6.0 | RSS RELEASE
+ ("package-lint" . "1865be780a16098f972fef50a52b21ca6ee04df9")
  ("modus-themes" . "782743415b3eedac0b99db2342fb35703deb752f") ; 5.3.0 | RSS RELEASE
  ("ef-themes" . "0682217085244de7b3e8aba81496abe4b70a61bd") ; 2.3.0 | RSS RELEASE
  ("orderless" . "3d2c2e6468ddf51e69c78e8212e5fd9006d2ce8a") ; 1.8 | RSS RELEASE
  ("vertico" . "a9998a777f1d92348f84d091bb15b87df933a7a2")  ; 2.15 | RSS RELEASE
- ("corfu" . "b468efac023dda39332acc943edc9895c80b5a6f") ; 2.16 | RSS RELEASE
+ ("corfu" . "af957ae36f7cc9726aa7fe51d37e5d4643e8854a") ; 2.16 | RSS RELEASE
  ("cape" . "f0135abaf95a22b9fb2c951751a5d0733ce61bbd") ; 2.8 | RSS RELEASE
  ("git-modes" . "f291a4cc4a8b02a25d5cf93b4ab6af29e6f060d9") ; v1.5.0 | RSS RELEASE
  ("gptel" . "9fdb9024906797dc650abe00d13305a2bf9bd88d") ; v0.9.9.6 | RSS RELEASE
