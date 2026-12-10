@@ -12,7 +12,7 @@
  ("evil-collection" . "e3f70c513585086ad83e245829e1de8f72f2de26") ; 3.0.3 add to RSS
  ("embark" . "d9ee7346b3f9217d8a0f24d3477c33f450c77385") ; 1.2 | RSS RELEASE
  ("evil-matchit" . "9b5218f3ec7f3387ecbc975384e99626b7583688") ; 5.0.7 | RSS RELEASE
- ("apheleia" . "51441d6b2050f6dc023aa2764da212a5ba787aaa") ; v4.6.0 | RSS RELEASE
+ ("apheleia" . "3a837640d1b1f968616083d9c1503eab68ee5575") ; v4.6.0 | RSS RELEASE
  ("package-lint" . "1865be780a16098f972fef50a52b21ca6ee04df9")
  ("modus-themes" . "782743415b3eedac0b99db2342fb35703deb752f") ; 5.3.0 | RSS RELEASE
  ("ef-themes" . "0682217085244de7b3e8aba81496abe4b70a61bd") ; 2.3.0 | RSS RELEASE
