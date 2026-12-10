@@ -45,26 +45,26 @@
 ;;   :config
 ;;   (require 'combobulate-manipulation))
 
-(defvar combobulate-mode)
-
-(defun my-combobulate-active-p ()
-  "Return non-nil if Combobulate is active or available in the current buffer."
-  (or (bound-and-true-p combobulate-mode)
-      (my-tree-sitter-p)
-      (ignore-errors (combobulate-mode 1))
-      (bound-and-true-p combobulate-mode)))
-
-(defmacro my-evil-blockops--with-combobulate (&rest body)
-  "Execute BODY with Combobulate YAML workarounds and error handling."
-  (declare (indent 0) (debug t))
-  (let ((combobulate-flash-node nil)
-        (pt (make-symbol "pt")))
-    `(let ((,pt (point)))
-       (condition-case err
-           (progn ,@body)
-         (error
-          (goto-char ,pt)
-          (user-error "%s" (error-message-string err)))))))
+;; (defvar combobulate-mode)
+;;
+;; (defun my-combobulate-active-p ()
+;;   "Return non-nil if Combobulate is active or available in the current buffer."
+;;   (or (bound-and-true-p combobulate-mode)
+;;       (my-tree-sitter-p)
+;;       (ignore-errors (combobulate-mode 1))
+;;       (bound-and-true-p combobulate-mode)))
+;;
+;; (defmacro my-evil-blockops--with-combobulate (&rest body)
+;;   "Execute BODY with Combobulate YAML workarounds and error handling."
+;;   (declare (indent 0) (debug t))
+;;   (let ((combobulate-flash-node nil)
+;;         (pt (make-symbol "pt")))
+;;     `(let ((,pt (point)))
+;;        (condition-case err
+;;            (progn ,@body)
+;;          (error
+;;           (goto-char ,pt)
+;;           (user-error "%s" (error-message-string err)))))))
 
 ;;; Universal outline promotion, demotion, selection, and insertion
 
@@ -462,14 +462,14 @@ heading."
   (interactive)
   (cond
    ;; Support Combobulate node dragging for tree-sitter modes.
-   ((my-combobulate-active-p)
-    ;; In YAML, starting mid-line can move only the current line down instead
-    ;; of the entire block.
-    (when (derived-mode-p 'yaml-ts-mode)
-      (beginning-of-line))
-
-    (my-evil-blockops--with-combobulate
-      (call-interactively #'combobulate-drag-up)))
+   ;; ((my-combobulate-active-p)
+   ;;  ;; In YAML, starting mid-line can move only the current line down instead
+   ;;  ;; of the entire block.
+   ;;  (when (derived-mode-p 'yaml-ts-mode)
+   ;;    (beginning-of-line))
+   ;;
+   ;;  (my-evil-blockops--with-combobulate
+   ;;    (call-interactively #'combobulate-drag-up)))
 
    ((and (derived-mode-p 'org-mode)
          (fboundp 'org-move-subtree-up))
@@ -495,14 +495,14 @@ heading."
   (interactive)
   (cond
    ;; Support Combobulate node dragging for tree-sitter modes.
-   ((my-combobulate-active-p)
-    ;; In YAML, starting mid-line can move only the current line down instead
-    ;; of the entire block.
-    (when (derived-mode-p 'yaml-ts-mode)
-      (beginning-of-line))
-
-    (my-evil-blockops--with-combobulate
-      (call-interactively #'combobulate-drag-down)))
+   ;; ((my-combobulate-active-p)
+   ;;  ;; In YAML, starting mid-line can move only the current line down instead
+   ;;  ;; of the entire block.
+   ;;  (when (derived-mode-p 'yaml-ts-mode)
+   ;;    (beginning-of-line))
+   ;;
+   ;;  (my-evil-blockops--with-combobulate
+   ;;    (call-interactively #'combobulate-drag-down)))
 
    ((and (derived-mode-p 'org-mode)
          (fboundp 'org-move-subtree-down))
