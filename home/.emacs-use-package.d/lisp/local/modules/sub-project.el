@@ -204,6 +204,25 @@ MTIME-VAR is a symbol storing the last known modification time."
             project-name)
         (setq-local my-project-name-cache nil)))))
 
+;;; DISABLED: Project dabbrev
+
+(defun my-project-dabbrev-friend-buffer (other-buffer)
+  "Check if OTHER-BUFFER has the same project as the current project."
+  (and
+   ;; Same major mode
+   (eq major-mode
+       (with-current-buffer other-buffer
+         major-mode))
+   ;; Same project name
+   (let ((project1 (with-current-buffer other-buffer
+                     (my-project-name)))
+         (project2 (my-project-name)))
+     (and project1
+          project2
+          (string= project1 project2)))))
+
+(setq dabbrev-friend-buffer-function 'my-project-dabbrev-friend-buffer)
+
 ;;; DISABLED: Project tab group
 
 (defvar my-project-change-tab-group-name nil
@@ -419,25 +438,6 @@ _ARGS are ignored to allow the function to be used in various hooks."
 ;;
 ;;     ;; Pass the project buffers and the root fallback file to the jumper
 ;;     (my-jump-to-buffers-or-open project-bufs root nil)))
-
-;;; DISABLED: Project dabbrev
-
-;; (defun my-project-dabbrev-friend-buffer (other-buffer)
-;;   "Check if OTHER-BUFFER has the same project as the current project."
-;;   (and
-;;    ;; Same major mode
-;;    (eq major-mode
-;;        (with-current-buffer other-buffer
-;;          major-mode))
-;;    ;; Same project name
-;;    (let ((project1 (with-current-buffer other-buffer
-;;                      (my-project-name)))
-;;          (project2 (my-project-name)))
-;;      (and project1
-;;           project2
-;;           (string= project1 project2)))))
-;;
-;; (setq dabbrev-friend-buffer-function 'my-project-dabbrev-friend-buffer)
 
 ;;; DISABLED: auto add
 
