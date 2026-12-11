@@ -275,15 +275,20 @@ copy_emacs_pre_commit_files() {
 
   [[ -d "$emacs_dir" ]] || return 0
 
-  local target_dir
+  local target_dir project_name
   while IFS= read -r -d '' target_dir; do
     is_git_branch_develop "$target_dir" || continue
+    project_name=$(basename "$target_dir")
+
+    if [[ $project_name != "minimal-emacs.d" ]]; then
+      cp -uv \
+        "$SCRIPT_DIR/misc/unified-files/unified-elisp-dir-locals.el" \
+        "$target_dir/.dir-locals.el"
+    fi
+
     cp -uv \
       "$SCRIPT_DIR/misc/unified-files/unified-python-pre-commit-config.yaml" \
       "$target_dir/.pre-commit-config.yaml"
-    cp -uv \
-      "$SCRIPT_DIR/misc/unified-files/unified-elisp-dir-locals.el" \
-      "$target_dir/.dir-locals.el"
   done < <(find "$emacs_dir" -mindepth 1 -maxdepth 1 -type d -print0)
 }
 
