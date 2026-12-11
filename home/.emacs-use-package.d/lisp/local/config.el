@@ -30,7 +30,7 @@
 
 ;;; Profiling
 
-(profiler-start 'cpu)
+;; (profiler-start 'cpu)
 ;; (add-hook 'emacs-startup-hook #'(lambda() (when (fboundp 'profiler-stop)
 ;;                                             (profiler-stop)))
 ;;           300)
