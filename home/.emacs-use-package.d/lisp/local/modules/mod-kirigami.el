@@ -34,8 +34,8 @@
 ;;; Install Kirigami
 
 (setq kirigami-enhance-outline-open nil
-      kirigami-make-window-start-visible t ;; TODO make this a default
       kirigami-enhance-outline-close-all nil
+      kirigami-make-window-start-visible t ;; TODO make this a default
       kirigami-preserve-visual-position t)
 
 ;; Important for kirigami jump to load
@@ -92,111 +92,8 @@
   (when (invisible-p (point))
     (my-reveal-kirigami-fold)))
 
-;;; Press SPC
-
-(with-eval-after-load 'evil
-  (define-key evil-normal-state-map (kbd "SPC") 'my-reveal-kirigami-fold))
-
 (with-eval-after-load 'eldoc
   (eldoc-add-command-completions "my-reveal-kirigami-fold"))
-
-;;; DISABLED: Adjust window to ensure heading is visible
-
-;; TODO Find a way to add this fix to kirigami??
-;; Adjust the window to ensure the current heading remains visible. This fixes
-;; a bug where not the whole heading is displayed, with makes outline only
-;; display an allipsis at window-start
-;; (defun kirigami--outline-run-on-window-change (&optional object)
-;;   "Ensure outline headings remain visible when windows display new buffers.
-;; OBJECT can be a window or a frame."
-;;   (when (fboundp 'kirigami--outline-ensure-window-start-heading-visible)
-;;     (dolist (window (cond
-;;                      ((windowp object)
-;;                       (list object))
-;;
-;;                      ((framep object)
-;;                       (window-list object))
-;;
-;;                      ((not object)
-;;                       (list (selected-window)))))
-;;       (kirigami--outline-ensure-window-start-heading-visible window))))
-
-;;; Outline: Ensure window-start is visible
-
-;; Good implementation but risky when immediately is t
-(defvar kirigami--outline-fix-window-start-immediately nil)
-
-;; TODO store windows is a list and run-with-timer should act on them
-(defun mod-kirigami--outline-ensure-visible (object)
-  "Ensure outline headings remain visible when windows display new buffers.
-OBJECT can be nil (current window), a window, or a frame."
-  (when (fboundp 'kirigami--outline-ensure-window-start-heading-visible)
-    (dolist (window (cond
-                     ((windowp object)
-                      (list object))
-
-                     ((framep object)
-                      (window-list object))
-
-                     ((not object)
-                      (list (selected-window)))
-
-                     ((listp object)
-                      object)
-
-                     (t
-                      (error
-                       "OBJECT needs to be a window, a frame, nil, or a list of windows"))))
-      (when (window-live-p window)
-        (with-selected-window window
-          (when (or (derived-mode-p 'outline-mode)
-                    (bound-and-true-p outline-minor-mode))
-            (if kirigami--outline-fix-window-start-immediately
-                (kirigami--outline-ensure-window-start-heading-visible)
-              ;; SAFETY: Defer the adjustment to the next event loop cycle.
-              ;; This prevents 'set-window-start' from clashing with the
-              ;; active redisplay.
-              (run-with-timer
-               0 nil
-               #'kirigami--outline-ensure-window-start-heading-visible))))))))
-
-(add-hook 'window-buffer-change-functions
-          #'mod-kirigami--outline-ensure-visible)
-
-;;; kirigami settings
-
-;; (setq pulse-delay 0.04)
-
-;; (defun test/kirigami-pre-hook (_action)
-;;   "Test pre-hook that logs the ACTION.
-;; Must return non-nil so `run-hook-with-args-until-failure` does not stop."
-;;   ;; (message "[2] PRE-HOOK: Validating state for %S" action)
-;;   t
-;;   )
-;;
-;; (defun test/kirigami-post-hook (_action)
-;;   "Test post-hook that logs the completion of ACTION."
-;;   ;; (message "[3] POST-HOOK: Finalized operation %S" action)
-;;   t
-;;   )
-;;
-;; ;; Registration
-;; (add-hook 'kirigami-pre-action-predicates #'test/kirigami-pre-hook)
-;; (add-hook 'kirigami-post-action-functions #'test/kirigami-post-hook)
-
-;; -----------------------------------------------
-;; PULSE
-;; -----------------------------------------------
-;; (defun mod-kirigami-pulse (_action)
-;;   "Visually emphasize the current line after a Kirigami folding operation.
-;; ACTION identifies the completed folding operation and is ignored by
-;; this function. The function produces a brief, transient highlight on
-;; the line at point, providing visual feedback that the folding change
-;; has finished."
-;;   (pulse-momentary-highlight-one-line)
-;;   )
-;;
-;; (add-hook 'kirigami-post-action-functions #'mod-kirigami-pulse)
 
 ;;; Undo
 
@@ -245,41 +142,6 @@ OBJECT can be nil (current window), a window, or a frame."
 ;;         (kirigami-open-fold)))))
 ;;
 ;; (add-hook 'post-command-hook #'reveal-kirigami-fold-after-undo)
-
-;;; DISABLED: pulse
-
-;; Useless when loading because window-start does not change
-;; (defun kirigami--outline-enable-immediate-fix ()
-;;   "Enable the immediate window start fix for the current buffer."
-;;   ;; Add locally so it only runs on relevant buffers
-;;   (when (or (derived-mode-p 'outline-mode)
-;;             (bound-and-true-p outline-minor-mode))
-;;     (add-hook 'window-scroll-functions
-;;               #'(lambda(window _display-start &rest _args)
-;;                   (let ((kirigami--outline-fix-window-start-immediately t))
-;;                     (mod-kirigami--outline-ensure-visible window)))
-;;               nil  ; depth
-;;               t))) ; local
-;; (add-hook 'outline-minor-mode-hook #'kirigami--outline-enable-immediate-fix)
-;; (add-hook 'outline-mode-hook #'kirigami--outline-enable-immediate-fix)
-
-;; (with-eval-after-load 'evil
-;;   (require 'kirigami-evil)
-;;   (kirigami-evil-mode))
-
-;;; DISABLED: outline
-
-;; (defun my-setup-outline-minor-mode-kirigami ()
-;;   "Close all folds."
-;;   (let ((buffer-name (buffer-name)))
-;;     ;; Buffers such as *vc-diff*
-;;     (unless (string-prefix-p "*vc-" buffer-name)
-;;       (ignore-errors
-;;         (unwind-protect
-;;             (kirigami-close-folds)
-;;           (kirigami-open-fold))))))
-;;
-;; (add-hook 'outline-minor-mode-hook #'my-setup-outline-minor-mode-kirigami)
 
 ;;; comment/uncomment
 
@@ -353,6 +215,141 @@ If nil, this static line check is disabled."
 
 (add-hook 'outline-minor-mode-hook #'my-kirigami-auto-close-all 99)
 (add-hook 'save-place-after-find-file-hook #'my-kirigami-auto-open 99)
+
+;;; DISABLED: Adjust window to ensure heading is visible
+
+;; TODO Find a way to add this fix to kirigami??
+;; Adjust the window to ensure the current heading remains visible. This fixes
+;; a bug where not the whole heading is displayed, with makes outline only
+;; display an allipsis at window-start
+;; (defun kirigami--outline-run-on-window-change (&optional object)
+;;   "Ensure outline headings remain visible when windows display new buffers.
+;; OBJECT can be a window or a frame."
+;;   (when (fboundp 'kirigami--outline-ensure-window-start-heading-visible)
+;;     (dolist (window (cond
+;;                      ((windowp object)
+;;                       (list object))
+;;
+;;                      ((framep object)
+;;                       (window-list object))
+;;
+;;                      ((not object)
+;;                       (list (selected-window)))))
+;;       (kirigami--outline-ensure-window-start-heading-visible window))))
+
+;;; DISABLED: Outline: Ensure window-start is visible
+
+;; Fixed upstream
+
+;; ;; Good implementation but risky when immediately is t
+;; (defvar kirigami--outline-fix-window-start-immediately nil)
+;;
+;; ;; TODO store windows is a list and run-with-timer should act on them
+;; (defun mod-kirigami--outline-ensure-visible (object)
+;;   "Ensure outline headings remain visible when windows display new buffers.
+;; OBJECT can be nil (current window), a window, or a frame."
+;;   (when (fboundp 'kirigami--outline-ensure-window-start-heading-visible)
+;;     (dolist (window (cond
+;;                      ((windowp object)
+;;                       (list object))
+;;
+;;                      ((framep object)
+;;                       (window-list object))
+;;
+;;                      ((not object)
+;;                       (list (selected-window)))
+;;
+;;                      ((listp object)
+;;                       object)
+;;
+;;                      (t
+;;                       (error
+;;                        "OBJECT needs to be a window, a frame, nil, or a list of windows"))))
+;;       (when (window-live-p window)
+;;         (with-selected-window window
+;;           (when (or (derived-mode-p 'outline-mode)
+;;                     (bound-and-true-p outline-minor-mode))
+;;             (if kirigami--outline-fix-window-start-immediately
+;;                 (kirigami--outline-ensure-window-start-heading-visible)
+;;               ;; SAFETY: Defer the adjustment to the next event loop cycle.
+;;               ;; This prevents 'set-window-start' from clashing with the
+;;               ;; active redisplay.
+;;               (run-with-timer
+;;                0 nil
+;;                #'kirigami--outline-ensure-window-start-heading-visible))))))))
+;;
+;; (add-hook 'window-buffer-change-functions
+;;           #'mod-kirigami--outline-ensure-visible)
+
+;;; DISABLED: pulse
+
+;; Useless when loading because window-start does not change
+;; (defun kirigami--outline-enable-immediate-fix ()
+;;   "Enable the immediate window start fix for the current buffer."
+;;   ;; Add locally so it only runs on relevant buffers
+;;   (when (or (derived-mode-p 'outline-mode)
+;;             (bound-and-true-p outline-minor-mode))
+;;     (add-hook 'window-scroll-functions
+;;               #'(lambda(window _display-start &rest _args)
+;;                   (let ((kirigami--outline-fix-window-start-immediately t))
+;;                     (mod-kirigami--outline-ensure-visible window)))
+;;               nil  ; depth
+;;               t))) ; local
+;; (add-hook 'outline-minor-mode-hook #'kirigami--outline-enable-immediate-fix)
+;; (add-hook 'outline-mode-hook #'kirigami--outline-enable-immediate-fix)
+
+;; (with-eval-after-load 'evil
+;;   (require 'kirigami-evil)
+;;   (kirigami-evil-mode))
+
+;;; DISABLED: outline
+
+;; (defun my-setup-outline-minor-mode-kirigami ()
+;;   "Close all folds."
+;;   (let ((buffer-name (buffer-name)))
+;;     ;; Buffers such as *vc-diff*
+;;     (unless (string-prefix-p "*vc-" buffer-name)
+;;       (ignore-errors
+;;         (unwind-protect
+;;             (kirigami-close-folds)
+;;           (kirigami-open-fold))))))
+;;
+;; (add-hook 'outline-minor-mode-hook #'my-setup-outline-minor-mode-kirigami)
+
+;;; DISABLED: kirigami settings
+
+;; (setq pulse-delay 0.04)
+
+;; (defun test/kirigami-pre-hook (_action)
+;;   "Test pre-hook that logs the ACTION.
+;; Must return non-nil so `run-hook-with-args-until-failure` does not stop."
+;;   ;; (message "[2] PRE-HOOK: Validating state for %S" action)
+;;   t
+;;   )
+;;
+;; (defun test/kirigami-post-hook (_action)
+;;   "Test post-hook that logs the completion of ACTION."
+;;   ;; (message "[3] POST-HOOK: Finalized operation %S" action)
+;;   t
+;;   )
+;;
+;; ;; Registration
+;; (add-hook 'kirigami-pre-action-predicates #'test/kirigami-pre-hook)
+;; (add-hook 'kirigami-post-action-functions #'test/kirigami-post-hook)
+
+;; -----------------------------------------------
+;; PULSE
+;; -----------------------------------------------
+;; (defun mod-kirigami-pulse (_action)
+;;   "Visually emphasize the current line after a Kirigami folding operation.
+;; ACTION identifies the completed folding operation and is ignored by
+;; this function. The function produces a brief, transient highlight on
+;; the line at point, providing visual feedback that the folding change
+;; has finished."
+;;   (pulse-momentary-highlight-one-line)
+;;   )
+;;
+;; (add-hook 'kirigami-post-action-functions #'mod-kirigami-pulse)
 
 ;;; Provide
 
