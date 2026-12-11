@@ -257,6 +257,12 @@ LANG is the tree-sitter language symbol to check for availability."
 
 (setq treesit-auto-install-grammar nil)
 
+;; TODO: add back?
+;; (add-to-list
+;;  'treesit-language-source-alist
+;;  '(yaml "https://github.com/tree-sitter-grammars/tree-sitter-yaml"
+;;         :commit "b733d3f5f5005890f324333dd57e1f0badec5c87")
+;;  t)
 (with-suppressed-warnings ((free-vars treesit-language-source-alist))
   (defvar mod-filetype--treesit-language-source-alist
     '((bash "https://github.com/tree-sitter/tree-sitter-bash")

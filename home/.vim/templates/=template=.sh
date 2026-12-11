@@ -10,9 +10,10 @@ error_handler() {
   exit "\${errno}"
 }
 
+trap "error_handler" ERR
+set -o errtrace
+
 main() {
-  trap "error_handler" ERR
-  set -o errtrace
   ${1:}
 }
 

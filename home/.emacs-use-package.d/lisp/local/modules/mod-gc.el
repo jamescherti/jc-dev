@@ -9,11 +9,11 @@
 
 ;;; gcsentinel
 
-(use-package gcsentinel
-  :ensure nil
-  :commands gcsentinel-mode
-  :init
-  (add-hook 'lightemacs-emacs-startup-hook #'gcsentinel-mode 200))
+;; (use-package gcsentinel
+;;   :ensure nil
+;;   :commands gcsentinel-mode
+;;   :init
+;;   (add-hook 'lightemacs-emacs-startup-hook #'gcsentinel-mode 200))
 
 ;;; Provide
 

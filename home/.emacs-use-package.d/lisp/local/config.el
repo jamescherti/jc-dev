@@ -27,11 +27,10 @@
 ;;; Debug on error
 
 (setq debug-on-error t)
-;; (setq comp-libgccjit-reproducer t)
 
 ;;; Profiling
 
-;; (profiler-start 'cpu)
+(profiler-start 'cpu)
 ;; (add-hook 'emacs-startup-hook #'(lambda() (when (fboundp 'profiler-stop)
 ;;                                             (profiler-stop)))
 ;;           300)
@@ -1179,8 +1178,9 @@ subsequent GCC invocations."
 (setq treesit-fold-prefer-outline t)
 
 (setq gcsentinel-low-cons-threshold minimal-emacs-gc-cons-threshold)
-(setq gcsentinel-high-cons-threshold (* 1200 1024 1024))
-(setq gcmh-high-cons-threshold gcsentinel-high-cons-threshold)
+(with-eval-after-load 'le-gcmh
+  (setq gcsentinel-high-cons-threshold (* 1200 1024 1024))
+  (setq gcmh-high-cons-threshold gcsentinel-high-cons-threshold))
 
 ;; If you want the lowest possible latency and do not care about system-level
 ;; Compose keys, or if you are willing to map them entirely within Emacs using

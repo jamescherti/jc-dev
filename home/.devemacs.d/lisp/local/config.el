@@ -75,14 +75,7 @@
 (setq lightemacs-theme-name 'tomorrow-night-deepblue)
 (setq lightemacs-theme-package 'tomorrow-night-deepblue-theme)
 
-
-
 (setq treesit-language-source-alist nil)
-(add-to-list
- 'treesit-language-source-alist
- '(yaml "https://github.com/tree-sitter-grammars/tree-sitter-yaml"
-        :commit "b733d3f5f5005890f324333dd57e1f0badec5c87")
- t)
 
 (setq lightemacs-module-auto-compile t)
 (setq lightemacs-modules '(le-compile-angel

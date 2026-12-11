@@ -33,8 +33,9 @@
 
 ;;; Install Kirigami
 
-(setq kirigami-enhance-outline-open t
-      kirigami-enhance-outline-close-all t
+(setq kirigami-enhance-outline-open nil
+      kirigami-make-window-start-visible t ;; TODO make this a default
+      kirigami-enhance-outline-close-all nil
       kirigami-preserve-visual-position t)
 
 ;; Important for kirigami jump to load
@@ -73,6 +74,9 @@
     (require 'kirigami-evil)
     (when (fboundp 'kirigami-evil-mode)
       (kirigami-evil-mode 1))))
+
+(with-eval-after-load 'hideshow
+  (require 'mod-hideshow))
 
 ;;; Useful function: my-reveal-kirigami-fold-after-undo-advice
 
