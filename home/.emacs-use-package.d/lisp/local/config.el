@@ -204,7 +204,7 @@
 
 (setq vterm-module-cmake-args
       (concat "-DCMAKE_BUILD_TYPE=Release "
-              "-DCMAKE_C_FLAGS='-O2 -march=native -mtune=native' "
+              "-DCMAKE_C_FLAGS='-O3 -march=native -mtune=native' "
               "-DCMAKE_SHARED_LINKER_FLAGS='-Wl,-O2 -Wl,--as-needed' "
               "-DUSE_SYSTEM_LIBVTERM=yes"))
 
