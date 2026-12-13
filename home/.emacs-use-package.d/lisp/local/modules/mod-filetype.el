@@ -75,7 +75,8 @@ symbols without the suffix `-mode'.  These mappings take precedence."
   (mod-filetype-automate-org-src
    '(("yaml"   yaml-ts   yaml)
      ("python" python-ts python)
-     ("md"     markdown-ts markdown)
+     ;; Added to le-markdown-mode
+     ;; ("md"     markdown-ts markdown)
      ("php"    php-ts    php)
      ("js"     js-ts     javascript)
      ("json"   json-ts   json)
