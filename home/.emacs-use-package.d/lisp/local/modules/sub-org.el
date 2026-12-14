@@ -200,58 +200,51 @@ ORIG-FUN is the function and ARGS are its arguments."
 (with-eval-after-load 'rng-loc
   (advice-add 'rng-what-schema :around #'my-hide-rng-what-schema-message))
 
-(defun my-org-parent-todo-p ()
-  "Return non-nil if the current heading has a parent with an active TODO state."
-  (when-let* ((element (org-element-at-point))
-              (parent (org-element-lineage element '(headline))))
-    (let ((parent-state (org-element-property :todo-keyword parent)))
-      (and parent-state
-           (member parent-state org-not-done-keywords)))))
-
 ;;; Org archive / move down
 
 (defvar org-archive-hook)
 
 (defun my-org-parent-todo-p ()
-  "Return non-nil if the current heading has a TODO ancestor."
+  "Return non-nil if the current heading has an active TODO ancestor."
   (save-excursion
-    (org-back-to-heading)
-    (let ((parent-todo nil))
-      (while (and (not parent-todo)
+    (org-back-to-heading t)
+    (let ((found-state nil))
+      (while (and (not found-state)
                   (org-up-heading-safe))
-        (setq parent-todo (org-get-todo-state)))
-      parent-todo)))
+        (let ((candidate-state (org-get-todo-state)))
+          (when (and candidate-state
+                     (member candidate-state org-not-done-keywords))
+            (setq found-state candidate-state))))
+      found-state)))
 
 (defun my-org-archive-keyword-present-p ()
-  "Return non-nil when the current buffer has a #+ARCHIVE: line."
-  (save-excursion
-    (goto-char (point-min))
-    (let ((case-fold-search t))
-      (re-search-forward "^[ \t]*#\\+ARCHIVE:" nil t))))
+  "Return non-nil when the current buffer has an ARCHIVE keyword."
+  (when (derived-mode-p 'org-mode)
+    (let ((keywords (org-collect-keywords '("ARCHIVE"))))
+      (and (assoc "ARCHIVE" keywords)
+           t))))
 
 (defun my-org-toggle-todo ()
-  "Toggle the current Org mode item's TODO/DONE."
+  "Toggle the current Org heading between active TODO and DONE.
+Archive the entry when marked DONE if an ARCHIVE keyword is present
+and no ancestor has an active TODO state."
   (interactive)
   (when
-      (fboundp 'org-hide-entry)
-    (let ((column (current-column))
-          (inhibit-redisplay t)
-          (inhibit-message t))
-      (unwind-protect
-          (save-excursion
-            (org-back-to-heading)
-            (when-let* ((state (org-get-todo-state)))
-              (if
-                  (string= state "DONE")
-                  (org-todo "TODO")
-                (org-todo "DONE")
-                (org-hide-entry)
-                (when
-                    (and (my-org-archive-keyword-present-p)
-                         (not (my-org-parent-todo-p)))
-                  (require 'org-archive)
-                  (org-archive-subtree-default)))))
-        (move-to-column column)))))
+      (and (derived-mode-p 'org-mode)
+           (fboundp 'org-hide-entry))
+    (org-back-to-heading t)
+    (when-let* ((state (org-get-todo-state))
+                (active-state (car org-not-done-keywords)))
+      (if
+          (string= state "DONE")
+          (org-todo active-state)
+        (org-todo "DONE")
+        (org-hide-entry)
+        (when
+            (and (my-org-archive-keyword-present-p)
+                 (not (my-org-parent-todo-p)))
+          (require 'org-archive)
+          (org-archive-subtree-default))))))
 
 (defun my-org-move-todo-before-first-done ()
   "Move the current TODO heading down, right before the first DONE heading.

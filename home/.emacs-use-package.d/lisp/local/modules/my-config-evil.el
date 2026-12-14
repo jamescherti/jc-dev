@@ -2215,7 +2215,7 @@ Accepts any arguments so it can be used as advice or a hook."
 (require 'my-evil-intercept)
 
 (evil-define-key 'normal my-intercept-mode-map
-  (kbd "SPC") 'my-reveal-kirigami-fold)
+  (kbd "SPC") 'kirigami-open-fold)
 
 (evil-define-key '(normal insert visual) my-intercept-mode-map
   (kbd "M-p") 'project-switch-project
