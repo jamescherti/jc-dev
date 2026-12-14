@@ -245,8 +245,12 @@ copy_if_develop() {
 }
 
 copy_unified_python_project() {
-  local target_dir="${1:?Target directory required}"
-  target_dir="${target_dir/#\~/$HOME}"
+  local target_dir="$1"
+
+  if ! [[ -d "$target_dir" ]]; then
+    echo "Error: The target dir doesn't exist: $target_dir" >&2
+    exit 1
+  fi
 
   is_git_branch_develop "$target_dir" || return 0
 
@@ -295,12 +299,12 @@ copy_emacs_pre_commit_files() {
 copy_unified_files() {
   cd "$SCRIPT_DIR" || return 1
 
-  copy_unified_python_project "$HOME/src/dev/wip/ansible/misc/data/dreamhost/jamescherti/wordpress-automation"
+  copy_unified_python_project \
+    "$HOME/src/dev/wip/wordpress/jc.com/minimal-emacs-generator"
 
   copy_unified_python_project "$HOME/src/python/ansible-cleanup"
   copy_unified_python_project "$HOME/src/python/batchfetch"
   # cafe
-  copy_unified_python_project "$HOME/src/python/elispcomp"
   copy_unified_python_project "$HOME/src/python/git-commitflow"
   copy_unified_python_project "$HOME/src/python/git-rexec"
   copy_unified_python_project "$HOME/src/python/pathaction"
