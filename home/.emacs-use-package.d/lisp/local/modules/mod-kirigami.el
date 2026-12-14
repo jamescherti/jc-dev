@@ -78,24 +78,22 @@
 (with-eval-after-load 'hideshow
   (require 'mod-hideshow))
 
-;;; Useful function: my-reveal-kirigami-fold-after-undo-advice
+;;; Useful function: my-kirigami-open-fold-if-invisible
 
-(defun my-reveal-kirigami-fold (&rest _args)
-  "Open folds using `kirigami-open-fold' after an undo operation."
-  (interactive)
-  (ignore-errors
-    (kirigami-open-fold)))
-
-(defun my-reveal-kirigami-fold-after-undo-advice (&rest _args)
+(defun my-kirigami-open-fold-if-invisible (&rest _args)
   "Open folds using `kirigami-open-fold' after an undo operation."
   (interactive)
   (when (invisible-p (point))
-    (my-reveal-kirigami-fold)))
+    (save-excursion
+      (ignore-errors
+        (kirigami-open-fold)))))
 
 (with-eval-after-load 'eldoc
-  (eldoc-add-command-completions "my-reveal-kirigami-fold"))
+  (eldoc-add-command-completions "my-kirigami-open-fold-if-invisible"))
 
 ;;; Undo
+
+;; TODO Change this to an automatic solution (when point is changed?)
 
 ;; Built-in
 (with-eval-after-load 'simple
@@ -103,25 +101,25 @@
                  undo-only
                  undo-redo))
     (when (fboundp cmd)
-      (advice-add cmd :after #'my-reveal-kirigami-fold-after-undo-advice))))
+      (advice-add cmd :after #'my-kirigami-open-fold-if-invisible))))
 
 ;; (with-eval-after-load 'undo-fu
 ;;   (dolist (cmd '(undo-fu-only-undo
 ;;                  undo-fu-only-redo))
 ;;     (when (fboundp cmd)
-;;       (advice-add cmd :after #'my-reveal-kirigami-fold-after-undo-advice))))
+;;       (advice-add cmd :after #'my-kirigami-open-fold-if-invisible))))
 
 ;; (with-eval-after-load 'undo-tree
 ;;   (dolist (cmd '(undo-tree-undo
 ;;                  undo-tree-redo))
 ;;     (when (fboundp cmd)
-;;       (advice-add cmd :after #'my-reveal-kirigami-fold-after-undo-advice))))
+;;       (advice-add cmd :after #'my-kirigami-open-fold-if-invisible))))
 
 ;; (with-eval-after-load 'vundo
 ;;   (dolist (cmd '(vundo-backward
 ;;                  vundo-forward))
 ;;     (when (fboundp cmd)
-;;       (advice-add cmd :after #'my-reveal-kirigami-fold-after-undo-advice))))
+;;       (advice-add cmd :after #'my-kirigami-open-fold-if-invisible))))
 
 ;; (defun reveal-kirigami-fold-after-undo ()
 ;;   "Open folds using `kirigami-open-fold' after an undo operation."
@@ -168,17 +166,7 @@ or within the active region before applying the comment."
   (advice-add 'comment-or-uncomment-region :before #'kirigami--unfold-for-comment-advice)
   (advice-add 'uncomment-region :before #'kirigami--unfold-for-comment-advice))
 
-;;; Kirigami: Fold things when opening them
-
-;; TODO kirigami close fold except this one
-(defun my-kirigami-auto-open ()
-  "Close all folds."
-  (unless (bound-and-true-p easysession-load-in-progress)
-    (save-excursion
-      (ignore-errors
-        (require 'kirigami nil t)
-        (when (fboundp 'kirigami-open-fold)
-          (kirigami-open-fold))))))
+;;; Kirigami: Auto close all folds when a file is opened
 
 (defcustom my-kirigami-auto-close-min-lines 100
   "Minimum number of lines required to trigger auto-closing of folds.
@@ -187,7 +175,7 @@ If nil, this static line check is disabled."
                  (const :tag "Disable static line check" nil))
   :group 'kirigami)
 
-(defcustom my-kirigami-auto-close-fit-window 1
+(defcustom my-kirigami-auto-close-fit-window t
   "If non-nil, auto-close folds if the buffer lines exceed the window height."
   :type 'boolean
   :group 'kirigami)
@@ -195,26 +183,44 @@ If nil, this static line check is disabled."
 (defun my-kirigami-auto-close-all ()
   "Close all folds."
   (unless (bound-and-true-p easysession-load-in-progress)
-    (save-excursion
-      (ignore-errors
-        (when (and (let ((total-lines (line-number-at-pos (point-max))))
-                     (or (and (integerp my-kirigami-auto-close-min-lines)
-                              (> total-lines my-kirigami-auto-close-min-lines))
-                         (and my-kirigami-auto-close-fit-window
-                              (> total-lines (window-body-height)))))
-                   (require 'kirigami nil t)
-                   (fboundp 'kirigami-close-folds)
-                   (let ((name (buffer-name)))
-                     (and (not (string-prefix-p "*" name))
-                          (not (string-prefix-p " " name))
-                          (not (string-suffix-p "*" name))))
-                   (not (bound-and-true-p edit-indirect--overlay))
-                   (not (and (fboundp 'org-src-edit-buffer-p)
-                             (org-src-edit-buffer-p))))
+    (when (and (let ((total-lines (line-number-at-pos (point-max))))
+                 (or (and (integerp my-kirigami-auto-close-min-lines)
+                          (> total-lines my-kirigami-auto-close-min-lines))
+                     (and my-kirigami-auto-close-fit-window
+                          (> total-lines (window-body-height)))))
+               (require 'kirigami nil t)
+               (fboundp 'kirigami-close-folds)
+               (let ((name (buffer-name)))
+                 (and (not (string-prefix-p "*" name))
+                      (not (string-prefix-p " " name))
+                      (not (string-suffix-p "*" name))))
+               (not (bound-and-true-p edit-indirect--overlay))
+               (not (derived-mode-p 'org-mode))
+               (not (and (fboundp 'org-src-edit-buffer-p)
+                         (org-src-edit-buffer-p))))
+      (save-excursion
+        (ignore-errors
           (kirigami-close-folds))))))
 
 (add-hook 'outline-minor-mode-hook #'my-kirigami-auto-close-all 99)
-(add-hook 'save-place-after-find-file-hook #'my-kirigami-auto-open 99)
+(add-hook 'hs-minor-mode-hook #'my-kirigami-auto-close-all 99)
+;; (add-hook 'treesit-fold-mode-hook #'my-kirigami-auto-close-all 99)
+;; (dolist (mode lightemacs-text-editing-modes)
+;;   (add-hook (intern (concat (symbol-name mode) "-hook"))
+;;             #'my-kirigami-auto-close-all
+;;             99))
+
+;; TODO kirigami close fold except this one
+;; Replaced with:kirigami-jump--open-fold in kirigami-jump.el
+;; (defun my-kirigami-auto-open ()
+;;   "Open all folds."
+;;   (unless (bound-and-true-p easysession-load-in-progress)
+;;     (save-excursion
+;;       (ignore-errors
+;;         (require 'kirigami nil t)
+;;         (when (fboundp 'kirigami-open-fold)
+;;           (kirigami-open-fold))))))
+;; (add-hook 'save-place-after-find-file-hook #'my-kirigami-auto-open 99)
 
 ;;; DISABLED: Adjust window to ensure heading is visible
 

@@ -448,12 +448,6 @@ If ONLY-IF-FILE is non-nil, the function is only executed when visiting a file."
                           (funcall func))))
           (add-hook hook func))))))
 
-;; TODO remove
-;; (defun add-hook-text-editing-modes (functions)
-;;   "Add FUNCTIONS to hooks corresponding to `text-editing-modes`.
-;; FUNCTIONS can be a single function or a list of functions."
-;;   (add-functions-to-mode-hooks text-editing-modes functions))
-
 (defmacro add-hook-text-editing-modes (functions &optional any-buffer)
   "Add FUNCTIONS to hooks corresponding to `text-editing-modes'.
 

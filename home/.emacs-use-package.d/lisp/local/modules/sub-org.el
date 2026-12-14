@@ -222,10 +222,18 @@ ORIG-FUN is the function and ARGS are its arguments."
         (setq parent-todo (org-get-todo-state)))
       parent-todo)))
 
+(defun my-org-archive-keyword-present-p ()
+  "Return non-nil when the current buffer has a #+ARCHIVE: line."
+  (save-excursion
+    (goto-char (point-min))
+    (let ((case-fold-search t))
+      (re-search-forward "^[ \t]*#\\+ARCHIVE:" nil t))))
+
 (defun my-org-toggle-todo ()
   "Toggle the current Org mode item's TODO/DONE."
   (interactive)
-  (when (fboundp 'org-hide-entry)
+  (when
+      (fboundp 'org-hide-entry)
     (let ((column (current-column))
           (inhibit-redisplay t)
           (inhibit-message t))
@@ -233,11 +241,14 @@ ORIG-FUN is the function and ARGS are its arguments."
           (save-excursion
             (org-back-to-heading)
             (when-let* ((state (org-get-todo-state)))
-              (if (string= state "DONE")
+              (if
+                  (string= state "DONE")
                   (org-todo "TODO")
                 (org-todo "DONE")
                 (org-hide-entry)
-                (unless (my-org-parent-todo-p)
+                (when
+                    (and (my-org-archive-keyword-present-p)
+                         (not (my-org-parent-todo-p)))
                   (require 'org-archive)
                   (org-archive-subtree-default)))))
         (move-to-column column)))))

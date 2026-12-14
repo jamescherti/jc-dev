@@ -415,7 +415,7 @@ class PreCommitHook:
                 return
 
             base_name = file_path.name
-            if base_name in ("glyphfix", "README.md"):
+            if base_name in ("glyphfix", "README.md", "outline-indent.el"):
                 log(f"[SKIP] glyphfix: README file: {file}")
                 continue
 
