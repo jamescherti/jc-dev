@@ -2925,8 +2925,6 @@ ARGS - the arguments passed to the original function"
 (with-eval-after-load 'log-view
   (advice-add 'log-view-diff :around #'my-log-view-diff-stay))
 
-;;; server
-
 ;;; Golden-ratio
 
 ;; package cl is deprecated

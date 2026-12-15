@@ -202,8 +202,8 @@ If nil, this static line check is disabled."
         (ignore-errors
           (kirigami-close-folds))))))
 
-(add-hook 'outline-minor-mode-hook #'my-kirigami-auto-close-all 99)
-(add-hook 'hs-minor-mode-hook #'my-kirigami-auto-close-all 99)
+;; (add-hook 'outline-minor-mode-hook #'my-kirigami-auto-close-all 99)
+;; (add-hook 'hs-minor-mode-hook #'my-kirigami-auto-close-all 99)
 ;; (add-hook 'treesit-fold-mode-hook #'my-kirigami-auto-close-all 99)
 ;; (dolist (mode lightemacs-text-editing-modes)
 ;;   (add-hook (intern (concat (symbol-name mode) "-hook"))
