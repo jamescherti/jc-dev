@@ -34,7 +34,7 @@
 ;;; Install Kirigami
 
 (setq kirigami-enhance-outline-open t
-      kirigami-enhance-outline-close-all nil
+      kirigami-enhance-outline-close-all t
       kirigami-make-window-start-visible t ;; TODO make this a default
       kirigami-preserve-visual-position t)
 
