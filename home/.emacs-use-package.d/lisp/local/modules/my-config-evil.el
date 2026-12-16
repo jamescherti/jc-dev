@@ -137,7 +137,6 @@
 
 (setq
  evil-esc-delay 0
-
  ;; Suppress motion errors during keyboard macro execution in Evil
  ;;
  ;; Setting this to t prevents a keyboard macro from aborting prematurely when a

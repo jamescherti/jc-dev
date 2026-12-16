@@ -79,7 +79,7 @@
 
 (setq lightemacs-module-auto-compile t)
 (setq lightemacs-modules '(le-compile-angel
-                           le-flavor-micro
+                           le-flavor-base
                            le-pathaction
                            le-dired-filter
                            le-gcmh
