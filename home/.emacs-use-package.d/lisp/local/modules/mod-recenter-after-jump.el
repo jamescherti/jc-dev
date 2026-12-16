@@ -142,7 +142,8 @@ recentering; nil recenters in the middle."
     (when (eq (window-buffer window) (current-buffer))
       (when (and mod-recenter-after-jump-enabled
                  (>= scroll-conservatively 101))
-        (lightemacs-recenter-maybe line-position)
+        ;; (lightemacs-recenter-maybe line-position)
+        (recenter line-position)
         (mod-recenter-after-jump--force-scroll-margin window)))))
 
 ;; Errors and diff hunks: the code at point must be shown, so recentering
@@ -216,6 +217,23 @@ recentering; nil recenters in the middle."
   (advice-add 'evil-goto-last-change :around
               #'mod-recenter-after-jump--advice-recenter-centered-maybe))
 
+(with-eval-after-load 'evil
+  (advice-add 'evil-goto-line :around
+              #'mod-recenter-after-jump--advice-recenter-centered-maybe)
+  (advice-add 'evil-goto-mark :around
+              #'mod-recenter-after-jump--advice-recenter-centered-maybe)
+  (advice-add 'evil-ex-search-previous :around
+              #'mod-recenter-after-jump--advice-recenter-centered-maybe)
+  (advice-add 'evil-ex-search-next :around
+              #'mod-recenter-after-jump--advice-recenter-centered-maybe))
+
+;; When the user presses C-o
+(unless noninteractive
+  (add-hook 'evil-jumps-post-jump-hook
+            #'mod-recenter-after-jump--recenter-centered-maybe 70))
+
+;;; Jump and display more code
+
 (with-eval-after-load 'diff-hl
   (advice-add 'diff-hl-previous-hunk :around
               #'mod-recenter-after-jump--advice-recenter-at-line-position-maybe)
@@ -234,35 +252,7 @@ recentering; nil recenters in the middle."
   (advice-add 'flymake-goto-prev-error :around
               #'mod-recenter-after-jump--advice-recenter-at-line-position-maybe))
 
-(with-eval-after-load 'evil
-  ;; NOTE: changed from
-  ;; lightemacs-default-settings--advice-recenter-maybe-adjust-arg
-  (advice-add 'evil-goto-line :around
-              #'mod-recenter-after-jump--advice-recenter-centered-maybe)
-  ;; NOTE: changed from
-  ;; lightemacs-default-settings--advice-recenter-maybe-adjust-arg
-  (advice-add 'evil-goto-mark :around
-              #'mod-recenter-after-jump--advice-recenter-centered-maybe)
-
-  ;; NOTE: changed from
-  ;; lightemacs-default-settings--advice-recenter-maybe-adjust-arg
-  (advice-add 'evil-ex-search-previous :around
-              #'mod-recenter-after-jump--advice-recenter-centered-maybe)
-  ;; NOTE: changed from
-  ;; lightemacs-default-settings--advice-recenter-maybe-adjust-arg
-  (advice-add 'evil-ex-search-next :around
-              #'mod-recenter-after-jump--advice-recenter-centered-maybe))
-
-;; When the user presses C-o
-(unless noninteractive
-  ;; NOTE: changed it from
-  ;; lightemacs-default-settings--recenter-maybe-adjust-arg
-  (add-hook 'evil-jumps-post-jump-hook
-            #'mod-recenter-after-jump--recenter-centered-maybe 70))
-
 (with-eval-after-load 'simple
-  ;; NOTE: changed it from
-  ;; lightemacs-default-settings--recenter-maybe-adjust-arg
   (add-hook 'next-error-hook
             #'mod-recenter-after-jump--recenter-at-line-position-maybe))
 
@@ -270,13 +260,11 @@ recentering; nil recenters in the middle."
   (when (boundp 'xref-after-jump-hook)
     (remove-hook 'xref-after-jump-hook 'recenter)
 
-    ;; NOTE: changed it from lightemacs-default-settings--recenter-maybe
     (add-hook 'xref-after-return-hook
-              #'mod-recenter-after-jump--recenter-centered-maybe 70)
+              #'mod-recenter-after-jump--recenter-at-line-position-maybe 70)
 
-    ;; NOTE: changed it from lightemacs-default-settings--recenter-maybe
     (add-hook 'xref-after-jump-hook
-              #'mod-recenter-after-jump--recenter-centered-maybe 70)))
+              #'mod-recenter-after-jump--recenter-at-line-position-maybe 70)))
 
 ;;; Provide
 
