@@ -701,6 +701,45 @@ ORIG-FUN is the original upgrade function, and ARGS are its arguments."
                      (if (< count 2) "" "s")
                      (if (< count 2) "was" "were")))))))))
 
+;;; outline fix
+
+;;; TODO send bug fix to emacs
+(with-eval-after-load 'outline
+  (defun outline--end-of-previous ()
+    "Go back from BOH (or EOB) to end of previous element."
+    (if (eobp)
+        (when (bolp)
+          (forward-char -1))
+      ;; Go to end of line before heading.
+      (forward-char -1)
+      (when outline-blank-line
+        (while (and (not (bobp))
+                    (save-excursion
+                      (beginning-of-line)
+                      (looking-at-p "[ \t]*$")))
+          ;; Leave blank lines before heading.
+          (forward-line -1)
+          (end-of-line)))))
+
+  ;; The problem is here
+  (defun outline-show-heading ()
+    "Show the current heading and move to its end."
+    (let ((start-pos (save-excursion
+                       (if (bobp)
+                           (point)
+                         (forward-char -1)
+                         (when outline-blank-line
+                           (while (and (not (bobp))
+                                       (save-excursion
+                                         (beginning-of-line)
+                                         (looking-at-p "[ \t]*$")))
+                             (forward-line -1)
+                             (end-of-line)))
+                         (point)))))
+      (outline-flag-region start-pos
+                           (progn (outline-end-of-heading) (point))
+                           nil))))
+
 ;;; Disable pulse
 
 ;; If you do not want pulse highlighting anywhere in Emacs, set pulse-flag to

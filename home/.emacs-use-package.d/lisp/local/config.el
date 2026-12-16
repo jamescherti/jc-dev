@@ -983,7 +983,10 @@ subsequent GCC invocations."
 
                            ;; le-quick-sdcv
 
-                           le-group-code-folding
+                           ;; le-group-code-folding
+
+                           le-kirigami
+                           le-outline-indent
 
                            ;; xclip (Emacs handles the clipboard natively with
                            ;; your (setq select-enable-clipboard t) setting; you

@@ -151,6 +151,31 @@ ARGS are the arguments passed to the original function."
       lightemacs-dtrt-indent-local-target-hooks nil
       lightemacs-package-lint-flymake-target-hooks nil)
 
+(setq lightemacs-outline-indent-minor-target-hooks nil)
+
+(defun my-prog-mode-enable-outline-indent ()
+  "Enable `outline-indent-minor-mode' unless in `emacs-lisp-mode'."
+  (cond
+   ((derived-mode-p 'emacs-lisp-mode)
+    (outline-minor-mode 1))
+
+   (t
+    (outline-indent-minor-mode 1))))
+
+(add-hook 'prog-mode-hook #'my-prog-mode-enable-outline-indent)
+(add-hook 'conf-mode-hook #'my-prog-mode-enable-outline-indent)
+(add-hook 'yaml-mode-hook #'my-prog-mode-enable-outline-indent)
+(add-hook 'yaml-ts-mode-hook #'my-prog-mode-enable-outline-indent)
+(add-hook 'json-mode-hook #'my-prog-mode-enable-outline-indent)
+(add-hook 'json-ts-mode-hook #'my-prog-mode-enable-outline-indent)
+(add-hook 'toml-ts-mode-hook #'my-prog-mode-enable-outline-indent)
+(add-hook 'nxml-mode-hook #'my-prog-mode-enable-outline-indent)
+(add-hook 'sgml-mode-hook #'my-prog-mode-enable-outline-indent)
+(add-hook 'dockerfile-mode-hook #'my-prog-mode-enable-outline-indent)
+(add-hook 'dockerfile-ts-mode-hook #'my-prog-mode-enable-outline-indent)
+;; (add-hook 'terraform-mode-hook #'my-prog-mode-enable-outline-indent)
+;; (add-hook 'hcl-mode-hook #'my-prog-mode-enable-outline-indent)
+
 ;;; Yasnippet
 
 (setq lightemacs-yasnippet-global-target-hooks nil
