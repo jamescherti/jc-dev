@@ -37,9 +37,9 @@
 ;; replaced with the conditional recentering used by this module.
 ;;
 ;; User options:
-;; - `lightemacs-maybe-recenter-after-jump': enable/disable the feature.
-;; - `lightemacs-maybe-recenter-after-jump-value': line position used
-;;   when recentering.
+;; - `mod-recenter-after-jump-enabled': enable/disable the feature.
+;; - `mod-recenter-after-jump-line-position': line position used when
+;;   recentering.
 ;;
 ;; Advised commands: evil-goto-last-change, evil-goto-last-change-reverse,
 ;; evil-goto-line, evil-goto-mark, evil-ex-search-next,
@@ -60,16 +60,16 @@
   :group 'mod-recenter-after-jump
   :prefix "mod-recenter-after-jump-")
 
-(defcustom lightemacs-maybe-recenter-after-jump t
+(defcustom mod-recenter-after-jump-enabled t
   "Non-nil enables recentering the window when the point jumps out of view.
 Recentering only occurs when `scroll-conservatively' is >= 101. The recenter
-position can be customized using `lightemacs-maybe-recenter-after-jump-value'."
+position can be customized using `mod-recenter-after-jump-line-position'."
   :type 'boolean
   :group 'mod-recenter-after-jump)
 
-(defcustom lightemacs-maybe-recenter-after-jump-value 12
+(defcustom mod-recenter-after-jump-line-position 12
   "The line position for recentering the window when the point jumps out of view.
-Only used when `lightemacs-maybe-recenter-after-jump' is non-nil and
+Only used when `mod-recenter-after-jump-enabled' is non-nil and
 `scroll-conservatively' is >= 101. A numeric value indicates the number of lines
 from the top of the window; nil recenters in the middle."
   :type '(choice (integer :tag "Number of lines from the top of the window")
@@ -93,7 +93,7 @@ from the top of the window; nil recenters in the middle."
 ;;         (recenter)))))
 
 ;; TODO lightemacs?
-(defvar lightemacs--scroll-margin 7
+(defvar mod-recenter-after-jump--scroll-margin 7
   "Minimum number of screen lines to keep around point.")
 
 ;; TODO lightemacs?
@@ -114,30 +114,30 @@ from the top of the window; nil recenters in the middle."
 ;;           (recenter (- -1 margin))))))))
 
 ;; TODO lightemacs?
-(defun lightemacs--force-scroll-margin (&optional window)
+(defun mod-recenter-after-jump--force-scroll-margin (&optional window)
   "Force redisplay of WINDOW with `scroll-margin' bound.
 WINDOW defaults to the selected window."
   (let ((window (or window (selected-window))))
     (when (and (window-live-p window)
                (eq (window-buffer window) (current-buffer)))
-      (let ((scroll-margin lightemacs--scroll-margin))
+      (let ((scroll-margin mod-recenter-after-jump--scroll-margin))
         (force-window-update window)
         (redisplay t)))))
 
-(defun lightemacs-default-settings--recenter-after-jump ()
+(defun mod-recenter-after-jump--recenter-maybe ()
   "Recenter after a jump when the selected window displays this buffer."
   (let ((window (selected-window)))
     (when (eq (window-buffer window) (current-buffer))
-      (when (and lightemacs-maybe-recenter-after-jump
+      (when (and mod-recenter-after-jump-enabled
                  (>= scroll-conservatively 101))
-        (lightemacs-recenter-maybe lightemacs-maybe-recenter-after-jump-value)
-        (lightemacs--force-scroll-margin window)))))
+        (lightemacs-recenter-maybe mod-recenter-after-jump-line-position)
+        (mod-recenter-after-jump--force-scroll-margin window)))))
 
-(defun lightemacs-default-settings--advice-recenter-maybe (fn &rest args)
+(defun mod-recenter-after-jump--advice-recenter-maybe (fn &rest args)
   "Call FN with ARGS, then recenter after it returns."
   (prog1
       (apply fn args)
-    (lightemacs-default-settings--recenter-after-jump)))
+    (mod-recenter-after-jump--recenter-maybe)))
 
 ;; (defun lightemacs-default-settings--recenter-maybe-adjust-arg ()
 ;;   "Recenter conditionally when `scroll-conservatively' is set to 101 or higher.
@@ -183,59 +183,59 @@ WINDOW defaults to the selected window."
 
 (with-eval-after-load 'evil-commands
   (advice-add 'evil-goto-last-change-reverse :around
-              #'lightemacs-default-settings--advice-recenter-maybe)
+              #'mod-recenter-after-jump--advice-recenter-maybe)
   (advice-add 'evil-goto-last-change :around
-              #'lightemacs-default-settings--advice-recenter-maybe))
+              #'mod-recenter-after-jump--advice-recenter-maybe))
 
 (with-eval-after-load 'diff-hl
   (advice-add 'diff-hl-previous-hunk :around
-              #'lightemacs-default-settings--advice-recenter-maybe)
+              #'mod-recenter-after-jump--advice-recenter-maybe)
   (advice-add 'diff-hl-next-hunk :around
-              #'lightemacs-default-settings--advice-recenter-maybe))
+              #'mod-recenter-after-jump--advice-recenter-maybe))
 
 (with-eval-after-load 'git-gutter
   (advice-add 'git-gutter:previous-hunk :around
-              #'lightemacs-default-settings--advice-recenter-maybe)
+              #'mod-recenter-after-jump--advice-recenter-maybe)
   (advice-add 'git-gutter:next-hunk :around
-              #'lightemacs-default-settings--advice-recenter-maybe))
+              #'mod-recenter-after-jump--advice-recenter-maybe))
 
 (with-eval-after-load 'flymake
   (advice-add 'flymake-goto-next-error :around
-              #'lightemacs-default-settings--advice-recenter-maybe)
+              #'mod-recenter-after-jump--advice-recenter-maybe)
   (advice-add 'flymake-goto-prev-error :around
-              #'lightemacs-default-settings--advice-recenter-maybe))
+              #'mod-recenter-after-jump--advice-recenter-maybe))
 
 (with-eval-after-load 'evil
   ;; NOTE: changed from
   ;; lightemacs-default-settings--advice-recenter-maybe-adjust-arg
   (advice-add 'evil-goto-line :around
-              #'lightemacs-default-settings--advice-recenter-maybe)
+              #'mod-recenter-after-jump--advice-recenter-maybe)
   ;; NOTE: changed from
   ;; lightemacs-default-settings--advice-recenter-maybe-adjust-arg
   (advice-add 'evil-goto-mark :around
-              #'lightemacs-default-settings--advice-recenter-maybe)
+              #'mod-recenter-after-jump--advice-recenter-maybe)
 
   ;; NOTE: changed from
   ;; lightemacs-default-settings--advice-recenter-maybe-adjust-arg
   (advice-add 'evil-ex-search-previous :around
-              #'lightemacs-default-settings--advice-recenter-maybe)
+              #'mod-recenter-after-jump--advice-recenter-maybe)
   ;; NOTE: changed from
   ;; lightemacs-default-settings--advice-recenter-maybe-adjust-arg
   (advice-add 'evil-ex-search-next :around
-              #'lightemacs-default-settings--advice-recenter-maybe))
+              #'mod-recenter-after-jump--advice-recenter-maybe))
 
 ;; When the user presses C-o
 (unless noninteractive
   ;; NOTE: changed it from
   ;; lightemacs-default-settings--recenter-maybe-adjust-arg
   (add-hook 'evil-jumps-post-jump-hook
-            #'lightemacs-default-settings--recenter-after-jump 70))
+            #'mod-recenter-after-jump--recenter-maybe 70))
 
 (with-eval-after-load 'simple
   ;; NOTE: changed it from
   ;; lightemacs-default-settings--recenter-maybe-adjust-arg
   (add-hook 'next-error-hook
-            #'lightemacs-default-settings--recenter-after-jump))
+            #'mod-recenter-after-jump--recenter-maybe))
 
 (with-eval-after-load 'xref
   (when (boundp 'xref-after-jump-hook)
@@ -243,11 +243,11 @@ WINDOW defaults to the selected window."
 
     ;; NOTE: changed it from lightemacs-default-settings--recenter-maybe
     (add-hook 'xref-after-return-hook
-              #'lightemacs-default-settings--recenter-after-jump 70)
+              #'mod-recenter-after-jump--recenter-maybe 70)
 
     ;; NOTE: changed it from lightemacs-default-settings--recenter-maybe
     (add-hook 'xref-after-jump-hook
-              #'lightemacs-default-settings--recenter-after-jump 70)))
+              #'mod-recenter-after-jump--recenter-maybe 70)))
 
 ;;; Provide
 
