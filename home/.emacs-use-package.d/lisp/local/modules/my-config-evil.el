@@ -828,6 +828,13 @@ When FORCE-ALL is non-nil, use all functions."
         )
     (evil-goto-definition)
 
+    ;; When already on the definition, `evil-goto-definition' still moves
+    ;; point to the beginning of the definition; restore point to keep the
+    ;; original column when neither the buffer nor the line changed.
+    (when (and (eq old-buffer (current-buffer))
+               (= (line-number-at-pos previous-point) (line-number-at-pos)))
+      (goto-char previous-point))
+
     ;; mod-recenter-after-jump.el does this
     ;; (when (and (or (not (eq old-buffer (current-buffer)))
     ;;                (and
