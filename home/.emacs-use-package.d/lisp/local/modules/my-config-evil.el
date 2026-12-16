@@ -827,11 +827,14 @@ When FORCE-ALL is non-nil, use all functions."
         ;; (load-history nil)
         )
     (evil-goto-definition)
-    (when (and (or (not (eq old-buffer (current-buffer)))
-                   (and
-                    (not (pos-visible-in-window-p (point) (selected-window) t))
-                    (/= previous-point (point)))))
-      (recenter (/ (window-body-height) 4)))))
+
+    ;; mod-recenter-after-jump.el does this
+    ;; (when (and (or (not (eq old-buffer (current-buffer)))
+    ;;                (and
+    ;;                 (not (pos-visible-in-window-p (point) (selected-window) t))
+    ;;                 (/= previous-point (point)))))
+    ;;   (recenter (/ (window-body-height) 4)))
+    ))
 
 (evil-define-key 'normal 'global
   (kbd "gd") 'eviljump-goto-definition-recenter
