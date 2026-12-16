@@ -812,14 +812,12 @@ This enhancement prevents the cursor from moving."
 
 ;;; evil jump
 
-(defun eviljump-goto-definition-recenter (&optional force-all)
+(defun eviljump-goto-definition-recenter ()
   "Find definition and recenter the window.
-When FORCE-ALL is non-nil, use all functions."
+Recentering is handled by mod-recenter-after-jump.el."
   (interactive)
   (let ((old-buffer (current-buffer))
         (previous-point (point))
-        (previous-point-marker (point-marker))
-        (inhibit-redisplay t)
         (inhibit-message t)
         ;; TODO patch
         ;; Load history makes Emacs load from history in priority (~/.emacs.d

@@ -47,7 +47,8 @@
 ;; - `mod-recenter-after-jump-line-position': line position used when
 ;;   recentering after error and diff-hunk jumps.
 ;;
-;; Advised commands: evil-goto-last-change, evil-goto-last-change-reverse,
+;; Advised commands: evil-goto-definition, evil-goto-last-change,
+;; evil-goto-last-change-reverse,
 ;; evil-goto-line, evil-goto-mark, evil-ex-search-next,
 ;; evil-ex-search-previous, diff-hl-next-hunk, diff-hl-previous-hunk,
 ;; git-gutter:next-hunk, git-gutter:previous-hunk,
@@ -214,6 +215,8 @@ recentering; nil recenters in the middle."
 ;;             #'lightemacs-default-settings--recenter-maybe 70))
 
 (with-eval-after-load 'evil-commands
+  (advice-add 'evil-goto-definition :around
+              #'mod-recenter-after-jump--advice-recenter-centered-maybe)
   (advice-add 'evil-goto-last-change-reverse :around
               #'mod-recenter-after-jump--advice-recenter-centered-maybe)
   (advice-add 'evil-goto-last-change :around
