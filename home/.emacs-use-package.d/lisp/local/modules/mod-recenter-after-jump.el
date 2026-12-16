@@ -80,7 +80,7 @@ from the top of the window; nil recenters in the middle.")
 ;;           (recenter (- -1 margin))))))))
 
 ;; TODO lightemacs?
-(defun my-force-scroll-margin (&optional window)
+(defun lightemacs--force-scroll-margin (&optional window)
   "Force redisplay of WINDOW with `scroll-margin' bound.
 WINDOW defaults to the selected window."
   (let ((window (or window (selected-window))))
@@ -94,12 +94,14 @@ WINDOW defaults to the selected window."
   "Recenter after a jump when the selected window displays this buffer."
   (let ((window (selected-window)))
     (when (eq (window-buffer window) (current-buffer))
-      (lightemacs-recenter-maybe)
-      (my-force-scroll-margin window))))
+      (when (and lightemacs-maybe-recenter-after-jump
+                 (>= scroll-conservatively 101))
+        (lightemacs-recenter-maybe lightemacs-maybe-recenter-after-jump-value)
+        (lightemacs--force-scroll-margin window)))))
 
 (defun lightemacs-default-settings--advice-recenter-maybe (fn &rest args)
   "Call FN with ARGS, then recenter after it returns."
-  (unwind-protect
+  (prog1
       (apply fn args)
     (lightemacs-default-settings--recenter-after-jump)))
 
