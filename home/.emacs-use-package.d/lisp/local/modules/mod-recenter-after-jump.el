@@ -142,8 +142,10 @@ recentering; nil recenters in the middle."
     (when (eq (window-buffer window) (current-buffer))
       (when (and mod-recenter-after-jump-enabled
                  (>= scroll-conservatively 101))
-        ;; (lightemacs-recenter-maybe line-position)
-        (recenter line-position)
+        (if line-position
+            (recenter line-position)
+          ;; e.g. for evil next/previous occurence
+          (lightemacs-recenter-maybe line-position))
         (mod-recenter-after-jump--force-scroll-margin window)))))
 
 ;; Errors and diff hunks: the code at point must be shown, so recentering
@@ -228,9 +230,8 @@ recentering; nil recenters in the middle."
               #'mod-recenter-after-jump--advice-recenter-centered-maybe))
 
 ;; When the user presses C-o
-(unless noninteractive
-  (add-hook 'evil-jumps-post-jump-hook
-            #'mod-recenter-after-jump--recenter-centered-maybe 70))
+(add-hook 'evil-jumps-post-jump-hook
+          #'mod-recenter-after-jump--recenter-centered-maybe 70)
 
 ;;; Jump and display more code
 

@@ -1095,7 +1095,7 @@ subsequent GCC invocations."
                            le-buffer-guardian
                            smartindent
                            ;; mod-lsp-mode
-                           point-manager
+                           ;; point-manager
                            ;; battery-angel
 
                            le-server
