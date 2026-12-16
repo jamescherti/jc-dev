@@ -4,7 +4,7 @@
 ;; URL: https://github.com/jamescherti/jc-dev
 ;; Package-Requires: ((emacs "29.1"))
 ;; Keywords: maint
-;; Version: 0.9.9
+;; Version: 1.0.0
 ;; SPDX-License-Identifier: GPL-3.0-or-later
 
 ;; This program is free software: you can redistribute it and/or modify
@@ -22,6 +22,30 @@
 
 ;;; Commentary:
 
+;; When `scroll-conservatively' is >= 101, Emacs never recenters point
+;; during redisplay; it scrolls the minimum amount instead.  Jump commands
+;; (search, hunk navigation, xref, evil jumps, compilation errors) can
+;; then leave point at the very top or bottom edge of the window.
+;;
+;; This module recenters after such jumps by advising the jump commands
+;; and running on jump hooks (`evil-jumps-post-jump-hook',
+;; `next-error-hook', `xref-after-jump-hook', `xref-after-return-hook').
+;; It only recenters when point actually left the visible portion of the
+;; window (via `lightemacs-recenter-maybe'), then forces a redisplay with
+;; `scroll-margin' honored so point never rests inside the window
+;; margins.  In `xref-after-jump-hook', the built-in `recenter' is
+;; replaced with the conditional recentering used by this module.
+;;
+;; User options:
+;; - `lightemacs-maybe-recenter-after-jump': enable/disable the feature.
+;; - `lightemacs-maybe-recenter-after-jump-value': line position used
+;;   when recentering.
+;;
+;; Advised commands: evil-goto-last-change, evil-goto-last-change-reverse,
+;; evil-goto-line, evil-goto-mark, evil-ex-search-next,
+;; evil-ex-search-previous, diff-hl-next-hunk, diff-hl-previous-hunk,
+;; git-gutter:next-hunk, git-gutter:previous-hunk,
+;; flymake-goto-next-error and flymake-goto-prev-error.
 
 ;;; Code:
 
@@ -31,16 +55,26 @@
 
 ;;; Main code
 
-(defvar lightemacs-maybe-recenter-after-jump t
+(defgroup mod-recenter-after-jump nil
+  "Recenter the window after the point jumps out of view."
+  :group 'mod-recenter-after-jump
+  :prefix "mod-recenter-after-jump-")
+
+(defcustom lightemacs-maybe-recenter-after-jump t
   "Non-nil enables recentering the window when the point jumps out of view.
 Recentering only occurs when `scroll-conservatively' is >= 101. The recenter
-position can be customized using `lightemacs-maybe-recenter-after-jump-value'.")
+position can be customized using `lightemacs-maybe-recenter-after-jump-value'."
+  :type 'boolean
+  :group 'mod-recenter-after-jump)
 
-(defvar lightemacs-maybe-recenter-after-jump-value 12
+(defcustom lightemacs-maybe-recenter-after-jump-value 12
   "The line position for recentering the window when the point jumps out of view.
 Only used when `lightemacs-maybe-recenter-after-jump' is non-nil and
 `scroll-conservatively' is >= 101. A numeric value indicates the number of lines
-from the top of the window; nil recenters in the middle.")
+from the top of the window; nil recenters in the middle."
+  :type '(choice (integer :tag "Number of lines from the top of the window")
+                 (const :tag "Middle of the window" nil))
+  :group 'mod-recenter-after-jump)
 
 ;; (defun lightemacs-default-settings--recenter-maybe ()
 ;;   "Recenter conditionally when `scroll-conservatively' is set to 101 or higher.
@@ -213,7 +247,7 @@ WINDOW defaults to the selected window."
 
     ;; NOTE: changed it from lightemacs-default-settings--recenter-maybe
     (add-hook 'xref-after-jump-hook
-              'lightemacs-default-settings--recenter-after-jump 70)))
+              #'lightemacs-default-settings--recenter-after-jump 70)))
 
 ;;; Provide
 
