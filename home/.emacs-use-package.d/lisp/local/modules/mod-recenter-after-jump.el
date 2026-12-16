@@ -80,22 +80,28 @@ from the top of the window; nil recenters in the middle.")
 ;;           (recenter (- -1 margin))))))))
 
 ;; TODO lightemacs?
-(defun my-force-scroll-margin (&option window)
-  "Force redisplay of the selected window to apply `scroll-margin'."
+(defun my-force-scroll-margin (&optional window)
+  "Force redisplay of WINDOW with `scroll-margin' bound.
+WINDOW defaults to the selected window."
   (let ((window (or window (selected-window))))
-    (when (eq (window-buffer window) (current-buffer))
+    (when (and (window-live-p window)
+               (eq (window-buffer window) (current-buffer)))
       (let ((scroll-margin lightemacs--scroll-margin))
         (force-window-update window)
         (redisplay t)))))
 
+(defun lightemacs-default-settings--recenter-after-jump ()
+  "Recenter after a jump when the selected window displays this buffer."
+  (let ((window (selected-window)))
+    (when (eq (window-buffer window) (current-buffer))
+      (lightemacs-recenter-maybe)
+      (my-force-scroll-margin window))))
+
 (defun lightemacs-default-settings--advice-recenter-maybe (fn &rest args)
-  "FN is the advised function. ARGS are the function arguments."
+  "Call FN with ARGS, then recenter after it returns."
   (unwind-protect
       (apply fn args)
-    (let ((window (selected-window)))
-      (when (eq (window-buffer window) (current-buffer))
-        (lightemacs-recenter-maybe)
-        (my-force-scroll-margin window)))))
+    (lightemacs-default-settings--recenter-after-jump)))
 
 ;; (defun lightemacs-default-settings--recenter-maybe-adjust-arg ()
 ;;   "Recenter conditionally when `scroll-conservatively' is set to 101 or higher.
@@ -187,13 +193,13 @@ from the top of the window; nil recenters in the middle.")
   ;; NOTE: changed it from
   ;; lightemacs-default-settings--recenter-maybe-adjust-arg
   (add-hook 'evil-jumps-post-jump-hook
-            #'lightemacs-default-settings--advice-recenter-maybe 70))
+            #'lightemacs-default-settings--recenter-after-jump 70))
 
 (with-eval-after-load 'simple
   ;; NOTE: changed it from
   ;; lightemacs-default-settings--recenter-maybe-adjust-arg
   (add-hook 'next-error-hook
-            #'lightemacs-default-settings--advice-recenter-maybe))
+            #'lightemacs-default-settings--recenter-after-jump))
 
 (with-eval-after-load 'xref
   (when (boundp 'xref-after-jump-hook)
@@ -201,11 +207,11 @@ from the top of the window; nil recenters in the middle.")
 
     ;; NOTE: changed it from lightemacs-default-settings--recenter-maybe
     (add-hook 'xref-after-return-hook
-              #'lightemacs-default-settings--advice-recenter-maybe 70)
+              #'lightemacs-default-settings--recenter-after-jump 70)
 
     ;; NOTE: changed it from lightemacs-default-settings--recenter-maybe
     (add-hook 'xref-after-jump-hook
-              'lightemacs-default-settings--advice-recenter-maybe 70)))
+              'lightemacs-default-settings--recenter-after-jump 70)))
 
 ;;; Provide
 
