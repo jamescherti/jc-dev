@@ -166,6 +166,7 @@ ARGS are the arguments passed to the original function."
 (add-hook 'conf-mode-hook #'my-prog-mode-enable-outline-indent)
 (add-hook 'yaml-mode-hook #'my-prog-mode-enable-outline-indent)
 (add-hook 'yaml-ts-mode-hook #'my-prog-mode-enable-outline-indent)
+(add-hook 'markdown-mode-hook #'my-prog-mode-enable-outline-indent)
 (add-hook 'json-mode-hook #'my-prog-mode-enable-outline-indent)
 (add-hook 'json-ts-mode-hook #'my-prog-mode-enable-outline-indent)
 (add-hook 'toml-ts-mode-hook #'my-prog-mode-enable-outline-indent)
