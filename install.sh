@@ -279,16 +279,10 @@ copy_emacs_pre_commit_files() {
 
   [[ -d "$emacs_dir" ]] || return 0
 
-  local target_dir project_name
+  # local target_dir project_name
   while IFS= read -r -d '' target_dir; do
     is_git_branch_develop "$target_dir" || continue
-    project_name=$(basename "$target_dir")
-
-    if [[ $project_name != "minimal-emacs.d" ]]; then
-      cp -uv \
-        "$SCRIPT_DIR/misc/unified-files/unified-elisp-dir-locals.el" \
-        "$target_dir/.dir-locals.el"
-    fi
+    # project_name=$(basename "$target_dir")
 
     cp -uv \
       "$SCRIPT_DIR/misc/unified-files/unified-python-pre-commit-config.yaml" \
@@ -324,8 +318,17 @@ copy_unified_files() {
   copy_if_develop misc/unified-files/unified-python-ci.yml \
     "$HOME/src/dev/home-settings/work_cfg/home/.cookiecutters/python/{{cookiecutter.repo_name}}/.github/workflows/ci.yml" # cookie cutter
 
+  mkdir -p "$HOME/src/emacs/"
   copy_emacs_pre_commit_files "$HOME/src/emacs"
+  cp -uv \
+    "$SCRIPT_DIR/misc/unified-files/unified-elisp-dir-locals.el" \
+    "$HOME/src/emacs-misc/.dir-locals.el"
+
+  mkdir -p "$HOME/src/emacs-misc/"
   copy_emacs_pre_commit_files "$HOME/src/emacs-misc"
+  cp -uv \
+    "$SCRIPT_DIR/misc/unified-files/unified-elisp-dir-locals.el" \
+    "$HOME/src/emacs-misc/.dir-locals.el"
 }
 
 main() {
