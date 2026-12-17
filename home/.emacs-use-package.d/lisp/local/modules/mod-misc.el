@@ -4234,10 +4234,11 @@ properly handles remote files over Tramp), applying the setting only if
                  (not (string= (file-name-nondirectory expanded-file) "todo.org"))
                  (not (and (bound-and-true-p diff-hl-disable-on-remote)
                            (file-remote-p expanded-file)))
+                 (not (my-code-checker-and-reformatter-ignore-p))
                  (vc-backend expanded-file))
         ;; (git-gutter-mode 1)
         (diff-hl-mode 1)
-        ;; (diff-hl-flydiff-mode 1)
+        (diff-hl-flydiff-mode 1)
         ))))
 
 (with-eval-after-load 'diff-hl
@@ -4247,11 +4248,13 @@ properly handles remote files over Tramp), applying the setting only if
   ;; (advice-add 'diff-hl-mode :before #'my-diff-hl-set-upstream-reference)
   )
 
-(defun my-diff-hl-add-local-hooks ()
-  "Add `diff-hl' local hooks."
-  (add-hook 'after-save-hook #'my-setup-diff-hl-mode nil t))
+;; (defun my-diff-hl-add-local-hooks ()
+;;   "Add `diff-hl' local hooks."
+;;   (add-hook 'after-save-hook #'my-setup-diff-hl-mode nil t))
+;;
+;; (add-hook-text-editing-modes 'my-diff-hl-add-local-hooks)
 
-(add-hook-text-editing-modes 'my-diff-hl-add-local-hooks)
+(add-hook-text-editing-modes 'my-setup-diff-hl-mode)
 
 ;; (setq
 ;;  ;; (setq-default diff-hl-reference-revision "origin/main")
