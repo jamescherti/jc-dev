@@ -733,7 +733,7 @@ This enhancement prevents the cursor from moving."
   (evil-define-key 'normal vertico-map (kbd "<leader>t") #'my-tab-new-embark-dwim)
 
   (if (< emacs-major-version 31)
-      (lightemacs-module-load '(le-wgrep))
+      (lightemacs-load-module '(le-wgrep))
     (push 'wgrep-mode mod-cleanup-packages-list))
   ;; (require 'le-wgrep)
 
@@ -1953,7 +1953,7 @@ column layout, except when a point falls on the first visible line."
 ;;; lightemacs-dired-filter-toggle
 
 (with-eval-after-load 'dired
-  (lightemacs-module-load '(le-dired-filter))
+  (lightemacs-load-module '(le-dired-filter))
 
   (evil-define-key 'normal dired-mode-map (kbd "I")
     'lightemacs-dired-filter-global-toggle))

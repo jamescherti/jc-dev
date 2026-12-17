@@ -30,7 +30,7 @@
 (require 'my-defun)
 
 (require 'lightemacs)
-(lightemacs-module-load '(le-corfu
+(lightemacs-load-module '(le-corfu
                           le-cape))
 
 ;;; use-package lsp-mode
