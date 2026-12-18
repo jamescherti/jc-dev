@@ -229,22 +229,23 @@ ORIG-FUN is the function and ARGS are its arguments."
 Archive the entry when marked DONE if an ARCHIVE keyword is present
 and no ancestor has an active TODO state."
   (interactive)
-  (when
-      (and (derived-mode-p 'org-mode)
-           (fboundp 'org-hide-entry))
-    (org-back-to-heading t)
-    (when-let* ((state (org-get-todo-state))
-                (active-state (car org-not-done-keywords)))
-      (if
-          (string= state "DONE")
-          (org-todo active-state)
-        (org-todo "DONE")
-        (org-hide-entry)
-        (when
-            (and (my-org-archive-keyword-present-p)
-                 (not (my-org-parent-todo-p)))
-          (require 'org-archive)
-          (org-archive-subtree-default))))))
+  (let ((column (current-column)))
+    (unwind-protect
+        (when (and (derived-mode-p 'org-mode)
+                   (fboundp 'org-hide-entry))
+          (org-back-to-heading t)
+          (when-let* ((state (org-get-todo-state))
+                      (active-state (car org-not-done-keywords)))
+            (if (string= state "DONE")
+                (org-todo active-state)
+              (org-todo "DONE")
+              (org-hide-entry)
+              (when
+                  (and (my-org-archive-keyword-present-p)
+                       (not (my-org-parent-todo-p)))
+                (require 'org-archive)
+                (org-archive-subtree-default)))))
+      (move-to-column column))))
 
 (defun my-org-move-todo-before-first-done ()
   "Move the current TODO heading down, right before the first DONE heading.
