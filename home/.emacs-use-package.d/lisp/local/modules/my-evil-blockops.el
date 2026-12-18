@@ -210,8 +210,8 @@ _ARG specifies how many sibling headings to advance forward."
       (beginning-of-line))
 
     (my-evil-blockops--with-combobulate
-      (ignore-errors
-        (call-interactively #'combobulate-navigate-next))))
+     (ignore-errors
+       (call-interactively #'combobulate-navigate-next))))
 
    ((derived-mode-p 'prog-mode)
     ;; Check local normal state map and motion state map in addition to
@@ -253,8 +253,8 @@ _ARG specifies how many sibling headings to retreat backward."
       (beginning-of-line))
 
     (my-evil-blockops--with-combobulate
-      (ignore-errors
-        (call-interactively #'combobulate-navigate-previous))))
+     (ignore-errors
+       (call-interactively #'combobulate-navigate-previous))))
 
    ((derived-mode-p 'prog-mode)
     ;; Fix invalid key sequence `"[[\\"' to `"[["' and fall back to
@@ -460,35 +460,38 @@ heading."
 (defun my-move-subtree-up ()
   "Move the current subtree up according to the active mode."
   (interactive)
-  (cond
-   ;; Support Combobulate node dragging for tree-sitter modes.
-   ;; ((my-combobulate-active-p)
-   ;;  ;; In YAML, starting mid-line can move only the current line down instead
-   ;;  ;; of the entire block.
-   ;;  (when (derived-mode-p 'yaml-ts-mode)
-   ;;    (beginning-of-line))
-   ;;
-   ;;  (my-evil-blockops--with-combobulate
-   ;;    (call-interactively #'combobulate-drag-up)))
+  (let ((column (current-column)))
+    (unwind-protect
+        (cond
+         ;; Support Combobulate node dragging for tree-sitter modes.
+         ;; ((my-combobulate-active-p)
+         ;;  ;; In YAML, starting mid-line can move only the current line down instead
+         ;;  ;; of the entire block.
+         ;;  (when (derived-mode-p 'yaml-ts-mode)
+         ;;    (beginning-of-line))
+         ;;
+         ;;  (my-evil-blockops--with-combobulate
+         ;;    (call-interactively #'combobulate-drag-up)))
 
-   ((and (derived-mode-p 'org-mode)
-         (fboundp 'org-move-subtree-up))
-    (call-interactively #'org-move-subtree-up))
+         ((and (derived-mode-p 'org-mode)
+               (fboundp 'org-move-subtree-up))
+          (call-interactively #'org-move-subtree-up))
 
-   ((and (or (bound-and-true-p outline-indent-minor-mode)
-             (derived-mode-p 'python-ts-mode)
-             (string-suffix-p "-ts-mode" (symbol-name major-mode))
-             (and (fboundp 'treesit-parser-list)
-                  (treesit-parser-list)))
-         (fboundp 'outline-indent-move-subtree-up))
-    (call-interactively #'outline-indent-move-subtree-up))
+         ((and (or (bound-and-true-p outline-indent-minor-mode)
+                   (derived-mode-p 'python-ts-mode)
+                   (string-suffix-p "-ts-mode" (symbol-name major-mode))
+                   (and (fboundp 'treesit-parser-list)
+                        (treesit-parser-list)))
+               (fboundp 'outline-indent-move-subtree-up))
+          (call-interactively #'outline-indent-move-subtree-up))
 
-   ((and (bound-and-true-p outline-minor-mode)
-         (fboundp 'my-patched-outline-move-subtree-up))
-    (call-interactively #'my-patched-outline-move-subtree-up))
+         ((and (bound-and-true-p outline-minor-mode)
+               (fboundp 'my-patched-outline-move-subtree-up))
+          (call-interactively #'my-patched-outline-move-subtree-up))
 
-   (t
-    (user-error "No supported outline movement command is available"))))
+         (t
+          (user-error "No supported outline movement command is available")))
+      (move-to-column column))))
 
 (defun my-move-subtree-down ()
   "Move the current subtree down according to the active mode."
