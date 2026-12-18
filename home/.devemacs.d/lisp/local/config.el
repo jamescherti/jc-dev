@@ -31,7 +31,7 @@
 
 ;;; External config
 
-(load (expand-file-name "~/.config.el") :no-error :no-message :nosuffix)
+;; (load (expand-file-name "~/.config.el") :no-error :no-message :nosuffix)
 
 ;;; Optimization
 
@@ -74,6 +74,8 @@
 (setq lightemacs-cycle nil)
 (setq lightemacs-theme-name 'tomorrow-night-deepblue)
 (setq lightemacs-theme-package 'tomorrow-night-deepblue-theme)
+
+(setq lightemacs-reduce-messages t)
 
 (setq treesit-language-source-alist nil)
 
