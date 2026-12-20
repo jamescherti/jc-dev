@@ -320,6 +320,10 @@ copy_unified_files() {
   copy_if_develop misc/unified-files/unified-python-ci.yml \
     "$HOME/src/dev/home-settings/work_cfg/home/.cookiecutters/python/{{cookiecutter.repo_name}}/.github/workflows/ci.yml" # cookie cutter
 
+  copy_if_develop \
+    "$HOME/src/dev/jc-dev/misc/unified-files/unified-python-ruff.toml" \
+    "$HOME/src/dotfiles/jc-dotfiles/.config/ruff/ruff.toml"
+
   mkdir -p "$HOME/src/emacs/"
   copy_emacs_pre_commit_files "$HOME/src/emacs"
   cp -uv \
