@@ -72,11 +72,6 @@
   ;; selected project:
   (setq project-switch-commands 'project-dired)
 
-  ;; This is also useful for eglot
-  (setq project-vc-extra-root-markers '("setup.py"
-                                        "pyproject.toml"
-                                        ".project"))
-
   :config
   ;; Exclusions
   ;; Add a predicate to exclude any project rooted in the package directory
@@ -84,6 +79,45 @@
   (add-to-list 'project-list-exclude
                (lambda (project)
                  (file-in-directory-p (project-root project) package-user-dir))))
+
+;;; Markers
+
+;; This is also useful for eglot
+(setq project-vc-extra-root-markers '("setup.py"
+                                      "pyproject.toml"
+                                      ".project"))
+
+(defun sub-project-try-markers (dir)
+  "Return a transient project for DIR using marker files before VC root."
+  (let ((marker-root (locate-dominating-file
+                      dir
+                      (lambda (parent)
+                        (seq-some
+                         (lambda (marker)
+                           (file-exists-p
+                            (expand-file-name marker parent)))
+                         project-vc-extra-root-markers)))))
+    (when marker-root
+      (cons 'transient marker-root))))
+
+(add-hook 'project-find-functions #'sub-project-try-markers)
+
+;;; Project or git top level
+
+(defun sub-project-find-root ()
+  "Open the project or repository root directory.
+Prefer the project root reported by `project-current' when available, and
+fall back to `vc-root-dir' for version-controlled directories."
+  (interactive)
+  (let* ((current-project (project-current nil))
+         (project-root (when current-project
+                         (project-root current-project)))
+         (target-dir (or project-root
+                         (vc-root-dir))))
+    (if (and target-dir
+             (file-directory-p target-dir))
+        (find-file target-dir)
+      (user-error "Project or Git root directory not found"))))
 
 ;;; Load project list
 

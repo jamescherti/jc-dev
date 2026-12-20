@@ -1882,23 +1882,11 @@ In `outline-mode', `org-mode', or `outline-minor-mode', unfold the region first.
     (my-save-all-buffers)
     (vc-diff)))
 
-(defun mod-better-vc-git-toplevel ()
-  "Opens the directory returned by `git rev-parse --show-toplevel`."
-  (interactive)
-  (let ((git-toplevel (vc-root-dir)))
-    (cond
-     ((and git-toplevel (file-directory-p git-toplevel))
-      (find-file git-toplevel)
-      (user-error "Git top-level directory not found"))
-
-     (t
-      (user-error "Not a Git repository")))))
-
 ;; (evil-define-key 'normal 'global (kbd "<leader>vl") #'better-vc-version-diff-main)
 ;; (evil-define-key 'normal 'global (kbd "<leader>vd") #'vc-print-log)
-(define-key evil-normal-state-map (kbd "<leader>gt") #'mod-better-vc-git-toplevel)
-(define-key evil-normal-state-map (kbd "<leader>vt") #'mod-better-vc-git-toplevel)
-(define-key evil-normal-state-map (kbd "<leader>vd") #'mod-better-vc-diff)
+(define-key evil-normal-state-map (kbd "<leader>gt") 'sub-project-find-root)
+(define-key evil-normal-state-map (kbd "<leader>vt") 'sub-project-find-root)
+(define-key evil-normal-state-map (kbd "<leader>vd") 'mod-better-vc-diff)
 
 (global-set-key (kbd "C-x ve") 'vc-ediff)
 
