@@ -310,6 +310,8 @@ copy_unified_files() {
   copy_unified_python_project "$HOME/src/python/watch-xfce-xfconf"
   copy_unified_python_project "$HOME/src/python/git-smartpull"
 
+  copy_unified_python_project "$HOME/src/dev/wip/software/feedfetcher"
+
   # Specific ones
   copy_if_develop misc/unified-files/unified-python-ci.yml \
     ~/src/python/pathaction/.github/workflows/ci.yml # pathaction
