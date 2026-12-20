@@ -87,10 +87,10 @@
                                       "pyproject.toml"
                                       ".project"))
 
-(defun sub-project-try-markers (dir)
-  "Return a transient project for DIR using marker files before VC root."
+(defun sub-project-try-markers (directory)
+  "Return a transient project for DIRECTORY using marker files before VC root."
   (let ((marker-root (locate-dominating-file
-                      dir
+                      directory
                       (lambda (parent)
                         (seq-some
                          (lambda (marker)
@@ -100,7 +100,7 @@
     (when marker-root
       (cons 'transient marker-root))))
 
-(add-hook 'project-find-functions #'sub-project-try-markers)
+(add-hook 'project-find-functions #'sub-project-try-markers -10)
 
 ;;; Project or git top level
 
