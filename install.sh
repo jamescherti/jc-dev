@@ -261,6 +261,7 @@ copy_unified_python_project() {
     "unified-python-mypy.ini:.mypy.ini"
     "unified-python-gitignore:.gitignore"
     "unified-python-pylintrc:.pylintrc"
+    "unified-python-pytest.ini:.pytest.ini"
   )
 
   local entry src_rel dest_rel dest_path
