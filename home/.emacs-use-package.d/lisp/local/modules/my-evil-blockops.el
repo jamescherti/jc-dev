@@ -82,62 +82,75 @@
       standard-indent
       4))
 
+(defun my--shift-subtree (direction)
+  "Shift the current subtree according to DIRECTION.
+DIRECTION must be either `promote' or `demote'."
+  (unless (memq direction '(promote demote))
+    (error "Invalid subtree direction: %S" direction))
+  (let* ((promote-p (eq direction 'promote))
+         (org-command (if promote-p
+                          #'org-promote-subtree
+                        #'org-demote-subtree))
+         (indent-command (if promote-p
+                             #'outline-indent-shift-left
+                           #'outline-indent-shift-right))
+         (outline-command (if promote-p
+                              #'outline-promote
+                            #'outline-demote))
+         (markdown-command
+          (cond
+           ((derived-mode-p 'markdown-ts-mode)
+            (if promote-p
+                #'markdown-ts-promote
+              #'markdown-ts-demote))
+           ((derived-mode-p 'markdown-mode)
+            (if promote-p
+                #'markdown-promote
+              #'markdown-demote)))))
+    (cond
+     ((and (derived-mode-p 'org-mode)
+           (fboundp org-command))
+      (call-interactively org-command))
+
+     ;; Support Markdown modes.
+     ((and markdown-command
+           (fboundp markdown-command))
+      (call-interactively markdown-command))
+
+     ;; Support tree-sitter modes and outline-indent modes.
+     ((and (or (bound-and-true-p outline-indent-minor-mode)
+               (derived-mode-p 'python-ts-mode)
+               (string-suffix-p "-ts-mode" (symbol-name major-mode))
+               (and (fboundp 'treesit-parser-list)
+                    (treesit-parser-list)))
+           (fboundp indent-command))
+      ;; Ensure `outline-indent-shift-width' is non-nil when called in modes
+      ;; like `python-ts-mode' where `outline-indent-minor-mode' is not enabled.
+      (let ((outline-indent-shift-width
+             (my-get-outline-indent-shift-width)))
+        (call-interactively indent-command)))
+
+     ((and (bound-and-true-p outline-minor-mode)
+           (fboundp outline-command))
+      (call-interactively outline-command))
+
+     (t
+      (user-error "No supported subtree %s command is available"
+                  (if promote-p "promotion" "demotion"))))))
+
 (defun my-promote-subtree (&optional _arg)
-  "Promote or shift the current subtree left according to the active mode.
+  "Promote the current subtree according to the active mode.
 _ARG specifies the number of levels to promote when passed as a prefix
 argument."
   (interactive "p")
-  (cond
-   ((and (derived-mode-p 'org-mode)
-         (fboundp 'org-promote-subtree))
-    (call-interactively #'org-promote-subtree))
-
-   ;; Support tree-sitter modes and outline-indent modes.
-   ((and (or (bound-and-true-p outline-indent-minor-mode)
-             (derived-mode-p 'python-ts-mode)
-             (string-suffix-p "-ts-mode" (symbol-name major-mode))
-             (and (fboundp 'treesit-parser-list)
-                  (treesit-parser-list)))
-         (fboundp 'outline-indent-shift-left))
-    ;; Ensure `outline-indent-shift-width' is non-nil when called in modes like
-    ;; `python-ts-mode' where `outline-indent-minor-mode' is not enabled.
-    (let ((outline-indent-shift-width (my-get-outline-indent-shift-width)))
-      (call-interactively #'outline-indent-shift-left)))
-
-   ((and (bound-and-true-p outline-minor-mode)
-         (fboundp 'outline-promote))
-    (call-interactively #'outline-promote))
-
-   (t
-    (user-error "No supported outline promotion command is available"))))
+  (my--shift-subtree 'promote))
 
 (defun my-demote-subtree (&optional _arg)
-  "Demote or shift the current subtree right according to the active mode.
-_ARG specifies the number of levels to demote when passed as a prefix argument."
+  "Demote the current subtree according to the active mode.
+_ARG specifies the number of levels to demote when passed as a prefix
+argument."
   (interactive "p")
-  (cond
-   ((and (derived-mode-p 'org-mode)
-         (fboundp 'org-demote-subtree))
-    (call-interactively #'org-demote-subtree))
-
-   ;; Support tree-sitter modes and outline-indent modes.
-   ((and (or (bound-and-true-p outline-indent-minor-mode)
-             (derived-mode-p 'python-ts-mode)
-             (string-suffix-p "-ts-mode" (symbol-name major-mode))
-             (and (fboundp 'treesit-parser-list)
-                  (treesit-parser-list)))
-         (fboundp 'outline-indent-shift-right))
-    ;; Ensure `outline-indent-shift-width' is non-nil when called in modes like
-    ;; `python-ts-mode' where `outline-indent-minor-mode' is not enabled.
-    (let ((outline-indent-shift-width (my-get-outline-indent-shift-width)))
-      (call-interactively #'outline-indent-shift-right)))
-
-   ((and (bound-and-true-p outline-minor-mode)
-         (fboundp 'outline-demote))
-    (call-interactively #'outline-demote))
-
-   (t
-    (user-error "No supported outline demotion command is available"))))
+  (my--shift-subtree 'demote))
 
 (defun my-evil-blockops-select-block ()
   "Select the current subtree or block according to the active mode."
