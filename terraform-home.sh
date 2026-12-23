@@ -27,6 +27,7 @@
 #
 
 set -euo pipefail
+set -x
 
 # shellcheck disable=SC1091
 source .lib.inc.sh
@@ -435,8 +436,9 @@ main() {
   config-pip-packages
 
   # Vim packages
-  cd ~/.vim_bundle/packpath/pack/git-plugins/start
-  batchfetch
+  # TODO fix this
+  # cd ~/.vim_bundle/packpath/pack/git-plugins/start
+  # batchfetch
 }
 
 main "$@"
