@@ -40,7 +40,6 @@ CUSTOM_CATEGORIES: dict[str, str] = {
     "jamescherti/git-commitflow": "python",
     "jamescherti/git-rexec": "python",
     "jamescherti/git-smartmv": "python",
-    "jamescherti/git-smartpull": "python",
     "jamescherti/pathaction": "python",
     "jamescherti/pdfcipher": "python",
     "jamescherti/ultyas": "python",

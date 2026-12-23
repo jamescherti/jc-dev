@@ -114,10 +114,6 @@ tasks:
   # Python
   # emacs/elispcomp emacs/ultyas git/git-commitflow git/git-smartmv tools/caffeine-aw tools/watch-xfce-xfconf vim/vim-client
   # ----------------------------------------------------------------------------
-  - git: git@github.com:jamescherti/git-smartpull
-    path: python/git-smartpull
-    revision: develop
-
   - git: git@github.com:jamescherti/pdfcipher
     path: python/pdfcipher
     revision: develop

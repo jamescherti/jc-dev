@@ -192,16 +192,34 @@ ARG is the number of positions to move backward."
   (interactive "p")
   (wizard-tab-bar-move-tab (- (or arg 1))))
 
+(defun my-close-old-buffer-windows ()
+  "Close windows displaying Emacs old-buffer placeholders."
+  (interactive)
+  ;; This closes useless Windows such as: This window displayed the buffer
+  ;; '*vterm:misc-1*'.
+  (dolist (window (window-list))
+    (let ((buffer (window-buffer window)))
+      (when (and
+             (buffer-live-p buffer)
+             (with-current-buffer buffer
+               (and (eq major-mode 'special-mode)
+                    (string-prefix-p " *Old buffer "
+                                     (buffer-name)))))
+        (unless (one-window-p t (window-frame window))
+          (delete-window window))))))
+
 (defun my-tab-next (&optional arg)
   "Switch to the next tab ARG positions to the right without cycling."
   (interactive "p")
-  (let* ((tabs (funcall tab-bar-tabs-function))
+  (let* ((inhibit-redisplay t)
+         (tabs (funcall tab-bar-tabs-function))
          (count (length tabs))
          (index (tab-bar--current-tab-index))
          (arg (or arg 1))
          (new-index (+ index arg)))
     (when (< new-index count)
-      (tab-bar-select-tab (+ 1 new-index)))))
+      (tab-bar-select-tab (+ 1 new-index)))
+    (my-close-old-buffer-windows)))
 
 (defun my-tab-previous (&optional arg)
   "Switch to the previous tab ARG positions to the left without cycling."

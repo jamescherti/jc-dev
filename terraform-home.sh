@@ -155,7 +155,6 @@ config-pip-packages() {
     "${list_pip_pkg_path[@]}"
   # "$MY_PYTHON_PACKAGES_PATH/caffeine-aw" \
   # "$MY_PYTHON_PACKAGES_PATH/elispcomp"
-  # "$MY_PYTHON_PACKAGES_PATH/git-smartpull"
   # "$MY_PYTHON_PACKAGES_PATH/pdfcipher"
   # "$MY_PYTHON_PACKAGES_PATH/vim-client"
   # "$MY_PYTHON_PACKAGES_PATH/watch-xfce-xfconf"

@@ -262,6 +262,8 @@ copy_unified_python_project() {
     "unified-python-gitignore:.gitignore"
     "unified-python-pylintrc:.pylintrc"
     "unified-python-pytest.ini:.pytest.ini"
+    "unified-python-coveragerc:.coveragerc"
+    "unified-python-Makefile:Makefile"
   )
 
   local entry src_rel dest_rel dest_path
@@ -306,11 +308,7 @@ copy_unified_files() {
   copy_unified_python_project "$HOME/src/python/pdfcipher"
   copy_unified_python_project "$HOME/src/python/git-smartmv"
   copy_unified_python_project "$HOME/src/python/ultyas"
-  copy_unified_python_project "$HOME/src/python/vim-client"
-
   copy_unified_python_project "$HOME/src/python/watch-xfce-xfconf"
-  copy_unified_python_project "$HOME/src/python/git-smartpull"
-
   copy_unified_python_project "$HOME/src/dev/wip/software/feedfetcher"
 
   # Specific ones
