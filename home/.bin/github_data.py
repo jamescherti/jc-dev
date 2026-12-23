@@ -35,7 +35,6 @@ CUSTOM_CATEGORIES: dict[str, str] = {
     "jamescherti/efasd": "tools",
     "jamescherti/update-iptables": "tools",
     # Python
-    "jamescherti/vim-client": "python",
     "jamescherti/ansible-cleanup": "python",
     "jamescherti/batchfetch": "python",
     "jamescherti/git-commitflow": "python",
@@ -63,6 +62,7 @@ CUSTOM_CATEGORIES: dict[str, str] = {
     "jamescherti/alpm-reboot-required": "legacy",
     "jamescherti/archlinux-brother-ql1110nwb": "legacy",
     "jamescherti/archlinux-linux-keep-modules": "legacy",
+    "jamescherti/vim-client": "legacy",
     "jamescherti/aur-brother-ql1110nwb": "legacy",
     "jamescherti/aur-linux-keep-modules": "legacy",
     "jamescherti/docker-oddmuse": "legacy",

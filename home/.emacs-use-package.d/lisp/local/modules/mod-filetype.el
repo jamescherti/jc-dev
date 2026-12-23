@@ -73,17 +73,17 @@ symbols without the suffix `-mode'.  These mappings take precedence."
 ;; TODO lightemacs
 (with-eval-after-load 'org-src
   (mod-filetype-automate-org-src
-   '(("yaml"   yaml-ts   yaml)
-     ("python" python-ts python)
-     ;; Added to le-markdown-mode
-     ;; ("md"     markdown-ts markdown)
-     ("php"    php-ts    php)
-     ("js"     js-ts     javascript)
-     ("json"   json-ts   json)
-     ("css"    css-ts    css)
-     ("html"   html-ts   html)
-     ("c"      c-ts      c)
-     ("cpp"    c++-ts    cpp))
+   '(("yaml"            yaml-ts     yaml)
+     ("python"          python-ts   python)
+     ("php"             php-ts      php)
+     ("js"              js-ts       javascript)
+     ("json"            json-ts     json)
+     ("css"             css-ts      css)
+     ("html"            html-ts     html)
+     ("c"               c-ts        c)
+     ;; TODO fix it
+     ;; ("dockerfile"      docker-ts   docker)
+     ("cpp"             c++-ts      cpp))
    '("ash" "shell" "screen" "sh" "bash" "jsh" "bash2" "dash" "dtksh"
      "ksh" "es" "rc" "itcsh" "tcsh" "jcsh" "csh" "ksh88" "oash"
      "pdksh" "mksh" "posix" "wksh" "wsh" "zsh" "rpm")
@@ -97,8 +97,8 @@ symbols without the suffix `-mode'.  These mappings take precedence."
 ;;; treesit make window start always visible
 
 (defun my-treesit-fold-disable-window-start-visible ()
-  "Disable `make-window-start-visible' when `treesit-fold-mode' is enabled.
-Works around a `window-start' display bug with folded regions."
+  "Disable `make-window-start-visible' in Treesit-fold-mode buffers.
+This prevents the window from becoming visible when folding occurs."
   (when (bound-and-true-p treesit-fold-mode)
     (setq-local make-window-start-visible t)))
 
@@ -1022,10 +1022,11 @@ This function modifies `electric-pair-pairs' buffer-locally."
 
   ;; Exactly Dockerfile
   (my-auto-mode-ts "/[dD][oO][cC][kK][eE][rR]\\'" 'dockerfile-ts-mode nil 'dockerfile)
-  ;; (my-auto-mode-ts "/[Cc][Oo][Nn][Tt][Aa][Ii][Nn][Rr][fF][iI][lL][eE]\\'" 'dockerfile-ts-mode nil 'dockerfile)
-  ;; (my-auto-mode-ts "/[dD][oO][cC][kK][eE][rR][fF][iI][lL][eE]\\'" 'dockerfile-ts-mode nil 'dockerfile)
   (my-auto-mode-ts "/[Cc][Oo][Nn][Tt][Aa][Ii][Nn][Ee][rR][fF][iI][lL][eE][^/.]*\\'" 'dockerfile-ts-mode nil 'dockerfile)
   (my-auto-mode-ts "/[dD][oO][cC][kK][eE][rR][fF][iI][lL][eE][^/.]*\\'" 'dockerfile-ts-mode nil 'dockerfile)
+
+  (with-eval-after-load 'org-src
+    (setf (alist-get "dockerfile" org-src-lang-modes nil nil #'equal) 'dockerfile-ts))
 
   (if (my-treesit-language-available-p 'lua)
       (progn
