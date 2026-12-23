@@ -27,11 +27,6 @@
 
 set -euo pipefail
 
-if [[ $# -eq 0 ]]; then
-  echo "Usage: ${0##*/} <file1> [file2 ...]" >&2
-  exit 1
-fi
-
 error_handler() {
   local errno="$?"
   echo "Error: ${BASH_SOURCE[1]:-${BASH_SOURCE[0]}}:${BASH_LINENO[0]}" \
@@ -179,6 +174,20 @@ run_markdown_ls() {
   done
 }
 
+run_filename_ls() {
+  local target_file absolute_path
+
+  for target_file in "$@"; do
+    if [[ -d "$target_file" ]]; then
+      echo "Warning: skipped (not a file): $target_file" >&2
+      continue
+    fi
+
+    absolute_path=$(realpath -e -- "$target_file")
+    printf -- '- %s\n' "$absolute_path"
+  done
+}
+
 run_checks() {
   local target_file
 
@@ -212,12 +221,53 @@ trap 'exit 131' QUIT
 trap 'exit 134' ABRT
 trap 'exit 143' TERM
 
+usage() {
+  printf 'Usage: %s [-f|--filename] [--] <file1> [file2 ...]\n' \
+    "${0##*/}"
+}
+
 main() {
-  run_checks "$@"
+  local filename_only=0
+
+  local -a target_files=()
+
+  while (($# > 0)); do
+    case "$1" in
+    -f | --filename)
+      filename_only=1
+      shift
+      ;;
+    --)
+      shift
+      target_files+=("$@")
+      break
+      ;;
+    -*)
+      echo "Error: unknown option: $1" >&2
+      usage >&2
+      exit 2
+      ;;
+    *)
+      target_files+=("$1")
+      shift
+      ;;
+    esac
+  done
+
+  if ((${#target_files[@]} == 0)); then
+    usage >&2
+    exit 2
+  fi
+
+  run_checks "${target_files[@]}"
 
   TMP_FILE=$(mktemp)
 
-  run_markdown_ls "$@" >"$TMP_FILE"
+  if ((filename_only)); then
+    run_filename_ls "${target_files[@]}" >"$TMP_FILE"
+  else
+    run_markdown_ls "${target_files[@]}" >"$TMP_FILE"
+  fi
 
   cbcopy -s -c <"$TMP_FILE" || exit 1
   cat -- "$TMP_FILE"
