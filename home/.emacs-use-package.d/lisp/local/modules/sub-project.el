@@ -85,7 +85,8 @@
 ;; This is also useful for eglot
 (setq project-vc-extra-root-markers '("setup.py"
                                       "pyproject.toml"
-                                      ".project"))
+                                      ".project"
+                                      ".git"))
 
 (defun sub-project-try-markers (directory)
   "Return a transient project for DIRECTORY using marker files before VC root."
@@ -94,12 +95,12 @@
                       (lambda (parent)
                         (seq-some
                          (lambda (marker)
-                           (file-exists-p
-                            (expand-file-name marker parent)))
+                           (file-exists-p (expand-file-name marker parent)))
                          project-vc-extra-root-markers)))))
     (when marker-root
       (cons 'transient marker-root))))
 
+(setq project-find-functions nil)
 (add-hook 'project-find-functions #'sub-project-try-markers -10)
 
 ;;; Project or git top level
