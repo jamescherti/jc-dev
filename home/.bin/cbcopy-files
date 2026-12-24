@@ -143,7 +143,6 @@ run_markdown_ls() {
 
   for target_file in "$@"; do
     if [[ -d "$target_file" ]]; then
-      echo "Warning: skipped (not a file): $target_file" >&2
       continue
     fi
 
@@ -177,12 +176,14 @@ run_markdown_ls() {
 run_filename_ls() {
   local target_file absolute_path
 
-  for target_file in "$@"; do
-    if [[ -d "$target_file" ]]; then
-      echo "Warning: skipped (not a file): $target_file" >&2
-      continue
-    fi
+  # Single argument: display its absolute path only (no "- " prefix),
+  # including directories.
+  if (($# == 1)); then
+    realpath -e -- "$1"
+    return
+  fi
 
+  for target_file in "$@"; do
     absolute_path=$(realpath -e -- "$target_file")
     printf -- '- %s\n' "$absolute_path"
   done
