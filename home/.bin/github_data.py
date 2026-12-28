@@ -62,8 +62,6 @@ CUSTOM_CATEGORIES: dict[str, str] = {
     "jamescherti/archlinux-brother-ql1110nwb": "legacy",
     "jamescherti/archlinux-linux-keep-modules": "legacy",
     "jamescherti/vim-client": "legacy",
-    "jamescherti/aur-brother-ql1110nwb": "legacy",
-    "jamescherti/aur-linux-keep-modules": "legacy",
     "jamescherti/docker-oddmuse": "legacy",
     "jamescherti/python-dpc3848v-wifi-modem": "legacy",
     "jamescherti/gentoo-brother-ql1110nwb": "legacy",
@@ -74,6 +72,8 @@ CUSTOM_CATEGORIES: dict[str, str] = {
 }
 
 IGNORE_GITHUB_REPOSITORIES: set[str] = {
+    "jamescherti/aur-brother-ql1110nwb",
+    "jamescherti/aur-linux-keep-modules",
     # My repos: TODO clone them
     "jamescherti/modeline-region.el",
     # "jamescherti/alpm-reboot-required",
