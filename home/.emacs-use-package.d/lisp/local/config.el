@@ -586,6 +586,9 @@
         (push (file-name-as-directory dir) trusted-content)
         (push (file-name-as-directory (expand-file-name dir)) trusted-content)))))
 
+;; Fixes a warning
+(declare-function project-root "project" (project-instance))
+
 (defun my-elisp-project-source-path ()
   "Prefer the current project's directories for Elisp source lookup."
   (let* ((filename (buffer-file-name (buffer-base-buffer)))
@@ -593,10 +596,11 @@
                     (project-current nil (file-name-directory filename))))
          new-load-path)
     (when (and filename project)
-      (let* ((default-directory (expand-file-name
-                                 (file-name-as-directory (if project
-                                                             (project-root project)
-                                                           "."))))
+      (let* ((default-directory
+              (expand-file-name
+               (file-name-as-directory (if project
+                                           (project-root project)
+                                         "."))))
              (fallback-source-path (copy-sequence
                                     (or (bound-and-true-p find-library-source-path)
                                         load-path)))

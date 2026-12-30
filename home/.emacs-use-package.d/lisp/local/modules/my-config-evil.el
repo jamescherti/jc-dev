@@ -36,8 +36,6 @@
 (require 'cl-lib)
 (require 'seq)
 
-;;; Load modules
-
 (require 'sub-project)
 (require 'mod-evil-smart-next-line)
 
@@ -925,6 +923,9 @@ guarantees that the new window is selected, as in Vim."
 ;;     (if (fboundp 'consult-fd)
 ;;         (consult-fd project-root)
 ;;       (error "Undefined: consult-fd"))))
+
+(declare-function project-files "project" (project &optional dirs))
+(declare-function project-root "project" (project))
 
 (defun my-consult-fd-project ()
   "Run `consult-fd' in the root directory of the current project."
