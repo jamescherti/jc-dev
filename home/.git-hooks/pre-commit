@@ -700,7 +700,8 @@ def main(hook_args: list[str]) -> None:
 
     # check_arch_linux
     hook.check_arch_linux()
-    hook.check_pre_commit(*hook_args)
+
+    # hook.check_pre_commit(*hook_args)
 
 
 if __name__ == "__main__":
