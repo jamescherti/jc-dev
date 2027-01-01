@@ -299,6 +299,9 @@ copy_unified_files() {
   copy_unified_python_project \
     "$HOME/src/dev/wip/wordpress/jc.com/minimal-emacs-generator"
 
+  copy_unified_python_project \
+    /home/work/src/emacs-misc/pre-commit-elisp
+
   copy_unified_python_project "$HOME/src/python/ansible-cleanup"
   copy_unified_python_project "$HOME/src/python/batchfetch"
   # cafe
