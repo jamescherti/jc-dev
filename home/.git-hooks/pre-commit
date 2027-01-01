@@ -28,8 +28,9 @@
 """Git pre-commit hook.
 
 Validates the author identity, GPG configuration, and staged file names,
-normalizes glyphs in text files, and delegates to the pre-commit framework
-when a .pre-commit-config.yaml is present.
+normalizes glyphs in text files, checks staged .el files with the
+elisp-check-parens and elisp-check-byte-compile scripts, and delegates to
+the pre-commit framework when a .pre-commit-config.yaml is present.
 """
 
 import os
@@ -46,6 +47,9 @@ EMPTY_TREE = "4b825dc642cb6eb9a060e54bf8d69288fbee4904"
 
 # Separator lines used in error messages.
 FULL_LINE = "-" * 68
+
+# Scripts run, in order, on every staged .el file.
+ELISP_CHECK_SCRIPTS = ("elisp-check-parens", "elisp-check-byte-compile")
 
 
 def log(*args, **kwargs) -> None:  # noqa: ANN002, ANN003
@@ -495,6 +499,47 @@ class PreCommitHook:
 
             log(f"[GLYPHS FIXED] {file}")
 
+    def check_elisp(self) -> None:
+        """Run the Elisp syntax checks on every staged .el file.
+
+        For each staged file whose name ends with .el, runs the scripts
+        listed in ELISP_CHECK_SCRIPTS, in that order, with the file as
+        argument. The scripts are expected to be in PATH.
+
+        Raises:
+            SystemExit: If a check script is missing from PATH or if a
+                check exits non-zero.
+        """
+        elisp_files = [
+            file for file in self.modified_files if Path(file).suffix == ".el"
+        ]
+
+        if not elisp_files:
+            return
+
+        check_bins: dict[str, str] = {}
+        for script_name in ELISP_CHECK_SCRIPTS:
+            check_bin = which(script_name)
+            if check_bin is None:
+                log(f"[ERROR] {script_name} not found in {os.environ.get('PATH', '')}.")
+                sys.exit(1)
+
+            check_bins[script_name] = check_bin
+
+        for file in elisp_files:
+            for script_name in ELISP_CHECK_SCRIPTS:
+                if (
+                    subprocess.run(
+                        [check_bins[script_name], file],
+                        check=False,
+                    ).returncode
+                    != 0
+                ):
+                    log(f"[ERROR] {script_name} failed on: {file}")
+                    sys.exit(1)
+
+            log(f"[ELISP CHECKS PASSED] {file}")
+
     def check_arch_linux(self) -> None:
         """Update and verify .SRCINFO when a PKGBUILD is present.
 
@@ -697,6 +742,9 @@ def main(hook_args: list[str]) -> None:
     # Fix the glyphs of every text file that is about to be committed,
     # so that check_forbidden_characters runs on the fixed content.
     hook.fix_glyphs()
+
+    # Elisp syntax checks.
+    hook.check_elisp()
 
     # check_arch_linux
     hook.check_arch_linux()
