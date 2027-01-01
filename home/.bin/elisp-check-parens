@@ -1,0 +1,80 @@
+#!/usr/bin/env python3
+#
+# Author: James Cherti
+# URL: https://github.com/jamescherti/jc-dev
+#
+# Copyright (C) 2004-2026 James Cherti
+#
+# This program is free software: you can redistribute it and/or modify it under
+# the terms of the GNU General Public License as published by the Free Software
+# Foundation, either version 3 of the License, or (at your option) any later
+# version.
+#
+# This program is distributed in the hope that it will be useful, but WITHOUT
+# ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS
+# FOR A PARTICULAR PURPOSE. See the GNU General Public License for more
+# details.
+#
+# You should have received a copy of the GNU General Public License along with
+# this program. If not, see <https://www.gnu.org/licenses/>.
+#
+"""Check Elisp files for unbalanced parentheses.
+
+This wrapper calls the elisp-check-parens hook from the pre-commit-elisp
+repository without modifying it.
+"""
+
+import argparse
+import subprocess
+import sys
+from pathlib import Path
+
+HOOK_PATH = Path(
+    "~/src/emacs-misc/pre-commit-elisp/hooks/elisp-check-parens.py"
+).expanduser()
+
+
+def elisp_check_parens(files: list[str]) -> int:
+    """Check Elisp files for unbalanced parentheses.
+
+    Args:
+        files: Elisp file paths to check.
+
+    Returns:
+        The exit status of the hook process.
+
+    Raises:
+        FileNotFoundError: If the hook script is missing at HOOK_PATH.
+    """
+    if not HOOK_PATH.is_file():
+        raise FileNotFoundError(f"pre-commit-elisp hook not found: {HOOK_PATH}")
+
+    return subprocess.run(
+        [sys.executable, str(HOOK_PATH), *files], check=False
+    ).returncode
+
+
+def main() -> int:
+    """Parse command line arguments and run the hook.
+
+    Returns:
+        The exit status of the hook process.
+    """
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        dest="files",
+        nargs="+",
+        metavar="FILE",
+        help="Elisp files to check for unbalanced parentheses.",
+    )
+    args = parser.parse_args()
+
+    try:
+        return elisp_check_parens(args.files)
+    except FileNotFoundError as err:
+        print(f"Error: {err}", file=sys.stderr)
+        return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
