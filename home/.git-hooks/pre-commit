@@ -63,12 +63,8 @@ def init() -> PreCommitHook:
     return hook
 
 
-def main(hook_args: list[str]) -> None:
-    """Run the pre-commit hook checks.
-
-    Args:
-        hook_args: Arguments passed to the hook by Git.
-    """
+def main() -> None:
+    """Run the pre-commit hook checks."""
     hook = init()
 
     # Author
@@ -78,12 +74,12 @@ def main(hook_args: list[str]) -> None:
     # Plugins from the pre-commit.d directory.
     hook.run_plugins()
 
-    # hook.check_pre_commit(*hook_args)
+    # hook.check_pre_commit(*sys.argv[1:])
 
 
 if __name__ == "__main__":
     try:
-        main(sys.argv[1:])
+        main()
     except subprocess.CalledProcessError as err:
         print(
             f"Error: command failed with status {err.returncode}: {err.cmd}",
