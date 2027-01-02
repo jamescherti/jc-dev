@@ -25,10 +25,16 @@
 # SOFTWARE.
 #
 
+# The pre-commit.d plugins are loaded by run_plugins() through importlib
+# and are not a Python package.
+# ruff: noqa: INP001
+
 """Test pre-commit plugin: display every file included in the commit."""
 
+from pre_commit_hook import PreCommitHook
 
-def check(hook) -> None:
+
+def check(hook: PreCommitHook) -> None:
     """Display every file included in the commit.
 
     Args:
