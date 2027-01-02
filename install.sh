@@ -300,6 +300,9 @@ copy_unified_files() {
     "$HOME/src/dev/wip/wordpress/jc.com/minimal-emacs-generator"
 
   copy_unified_python_project \
+    "$HOME/src/dev/jc-dev/home/.git-hooks"
+
+  copy_unified_python_project \
     /home/work/src/emacs-misc/pre-commit-elisp
 
   copy_unified_python_project "$HOME/src/python/ansible-cleanup"
